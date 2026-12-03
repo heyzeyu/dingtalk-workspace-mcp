@@ -16,12 +16,12 @@ function harness(env = {}) {
   return { workspace, calls, sheets, runner };
 }
 
-test("all 1502 callable business paths compile against 5874 observed native flags", async () => {
+test("all 1557 callable business paths compile against 6025 observed native flags", async () => {
   const result = await verifyCatalog();
-  assert.equal(result.schema_commands, 1559); assert.equal(result.indexed_commands, 1596);
-  assert.equal(result.compiled, result.callable_business_commands); assert.equal(result.compiled, 1502);
-  assert.equal(result.checked_native_flags, 5874);
-  assert.equal(result.checked_available_native_flags, 5794);
+  assert.equal(result.schema_commands, 1618); assert.equal(result.indexed_commands, 1655);
+  assert.equal(result.compiled, result.callable_business_commands); assert.equal(result.compiled, 1557);
+  assert.equal(result.checked_native_flags, 6025);
+  assert.equal(result.checked_available_native_flags, 5945);
   assert.deepEqual(result.metadata_flag_drift, []); assert.deepEqual(result.compilation_failures, []); assert.equal(result.remote_calls, 0);
 });
 
@@ -56,6 +56,45 @@ test("messages, mail and approval previews never invoke CLI or remote services",
     assert.equal(result.remote_called, false); assert.equal(result.local_preview, true);
   }
   assert.equal(calls.length, 0);
+});
+
+test("enterprise event sends use configured app identity, validate payloads and require authorization", async () => {
+  const args = {
+    command: "event send",
+    parameters: { "event-key": "app_user_order_created", "event-id": "fixture-1", "payload-schema-version": "1", "user-id": ["fixture-user"], payload: { orderId: "fixture" } }
+  };
+  const unconfigured = harness();
+  const preview = await unconfigured.workspace.call("write_dingtalk_command", { ...args, dry_run: true });
+  assert.equal(preview.auth_model, "enterprise_application");
+  assert.equal(preview.remote_called, false);
+  assert.ok(preview.plan.includes('--payload={"orderId":"fixture"}'));
+  assert.ok(!preview.plan.some(flag => flag.startsWith("--profile=")));
+  await assert.rejects(unconfigured.workspace.call("write_dingtalk_command", args), { code: "CONFIRMATION_REQUIRED" });
+  await assert.rejects(unconfigured.workspace.call("write_dingtalk_command", { ...args, confirmed: true }), { code: "APP_CREDENTIALS_REQUIRED" });
+  await assert.rejects(unconfigured.workspace.call("write_dingtalk_command", { ...args, profile, dry_run: true }), { code: "INVALID_ARGUMENT" });
+  await assert.rejects(unconfigured.workspace.call("write_dingtalk_command", { ...args, dry_run: true, parameters: { ...args.parameters, payload: [] } }), { code: "INVALID_ARGUMENT" });
+  assert.equal(unconfigured.calls.length, 0);
+  const configured = harness({ DWS_CLIENT_ID: "fixture-app", DWS_CLIENT_SECRET: "fixture-app-secret" });
+  const sent = await configured.workspace.call("write_dingtalk_command", { ...args, confirmed: true, parameters: { ...args.parameters, payload: "-" }, stdin: '{"orderId":"fixture"}' });
+  assert.equal(sent.mutation.verification, "verify_recipient_delivery");
+  assert.equal(configured.calls.length, 1);
+  assert.equal(configured.calls[0].options.input, '{"orderId":"fixture"}');
+  assert.ok(!configured.calls[0].argv.some(flag => /^--(?:profile|client-id|client-secret)=/u.test(flag)));
+});
+
+test("new chart artifacts and record recovery files use the bridge file boundaries", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "dws-chart-output-"));
+  try {
+    await writeFile(path.join(root, "input.json"), "{}");
+    await writeFile(path.join(root, "card.json.artifact.json"), "{}");
+    const { workspace, calls } = harness({ DINGTALK_BRIDGE_FILES_DIR: root });
+    const build = { command: "aicard chart build", profile, dry_run: true, parameters: { file: "input.json", out: "card.json" } };
+    await assert.rejects(workspace.call("write_dingtalk_command", build), { code: "LOCAL_FILE_EXISTS" });
+    assert.equal((await workspace.call("write_dingtalk_command", { ...build, parameters: { ...build.parameters, out: "new.json" } })).remote_called, false);
+    const recovery = workspace.commands.get("aitable +record-write-result");
+    await assert.rejects(workspace.prepare(recovery, { parameters: { "write-intent": "../" } }, { validateRequired: false }), { code: "FILE_OUTSIDE_ALLOWED_DIRECTORY" });
+    assert.equal(calls.length, 0);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 test("unavailable, lifecycle and arbitrary command/global flag escape hatches are blocked", async () => {

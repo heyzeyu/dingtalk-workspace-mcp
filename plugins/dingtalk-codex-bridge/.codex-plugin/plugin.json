@@ -1,6 +1,6 @@
 {
   "name": "dingtalk-codex-bridge",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "钉钉 Workspace 全业务 MCP：按产品发现、查询和调用官方 CLI，保留在线表格兼容工具。",
   "author": {
     "name": "DingTalk Bridge Contributors"
@@ -16,7 +16,7 @@
   "interface": {
     "displayName": "钉钉 Workspace MCP",
     "shortDescription": "文档、表格、待办、日历、消息、审批等全业务入口。",
-    "longDescription": "基于固定钉钉官方 DWS v1.0.67，索引 33 个业务域及本机命令，提供结构化读写、受控事件流、Raw OpenAPI、已发布 MCP 调用和本机维护指引。区分接入、官方不可用、编译验证与真实验收。",
+    "longDescription": "基于固定钉钉官方 DWS v1.0.70，索引 37 个产品域及本机命令，提供结构化读写、受控事件流、Raw OpenAPI、已发布 MCP 调用和本机维护指引。区分接入、官方不可用、编译验证与真实验收。",
     "developerName": "DingTalk Bridge Contributors",
     "category": "Productivity",
     "capabilities": [

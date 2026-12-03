@@ -11,7 +11,7 @@ const common = { url: "https://alidocs.dingtalk.com/i/nodes/testNode", profile: 
 const native = { result: { extension: "axls", nodeId: "testNode" }, success: true };
 function fixture(responses = [], env) {
   const calls = [];
-  const bridge = createBridge({ runtime: async () => ({ version: "1.0.67" }), run: async argv => { calls.push(argv); const value = responses.shift(); if (value instanceof Error) throw value; if (value === undefined) throw Error("Unexpected command"); return value; } }, { env });
+  const bridge = createBridge({ runtime: async () => ({ version: "1.0.70" }), run: async argv => { calls.push(argv); const value = responses.shift(); if (value instanceof Error) throw value; if (value === undefined) throw Error("Unexpected command"); return value; } }, { env });
   return { bridge, calls };
 }
 
@@ -100,6 +100,21 @@ test("nested batches cannot switch workbook or invoke another product", async ()
     await assert.rejects(bridge.call("write_dingtalk_sheet_operation", { url: common.url, profile: common.profile, operation: "batch-update", confirmed: true, parameters: { operations: [entry] } }), { code: "INVALID_ARGUMENT" });
     assert.equal(calls.length, 0);
   }
+});
+
+test("Sheet batch styling enforces the pinned 20-range cap for inline and file inputs", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "dingtalk-batch-style-"));
+  try {
+    await writeFile(path.join(root, "batch.json"), JSON.stringify(Array(21).fill({ sheetId: "testSheet", range: "A1", bgColor: "#0089FF" })));
+    const { bridge, calls } = fixture([], { DINGTALK_BRIDGE_FILES_DIR: root });
+    const args = { url: common.url, profile: common.profile, operation: "range batch-set-style", dry_run: true };
+    for (const parameters of [{ ranges: Array(21).fill("testSheet!A1"), "bg-color": "#0089FF" }, { batch: "batch.json" }]) {
+      await assert.rejects(bridge.call("write_dingtalk_sheet_operation", { ...args, parameters }), { code: "INVALID_ARGUMENT" });
+    }
+    const allowed = await bridge.call("write_dingtalk_sheet_operation", { ...args, parameters: { ranges: ["testSheet!A1"], "bg-color": "#0089FF" } });
+    assert.equal(allowed.remote_called, false);
+    assert.equal(calls.length, 0);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 test("file operations reject symlink escape, hidden indirection and existing output", async () => {

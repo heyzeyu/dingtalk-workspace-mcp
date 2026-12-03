@@ -10,6 +10,7 @@ export function filePolicy(item, key, parameters = {}) {
   if (key === "checkpoint") return { output: !(parameters.resume === true || /\+build-plan-verify$|\+task-report$/u.test(item.command)) };
   if (key === "plan" && item.command.startsWith("aitable +build-plan")) return { output: false };
   if (key === "baseline" && item.command === "aitable +task-report") return { output: false };
+  if (key === "write-intent" && item.command === "aitable +record-write-result") return { output: false };
   if (key === "from-document" && item.command.startsWith("oa approval template ")) return { output: false, absolute: true };
   if (key === "source" && jsonSources.has(item.command)) return { output: false, jsonOrFile: true };
   if (key === "source" && item.command === "whiteboard update") return { output: false };
@@ -24,7 +25,8 @@ export function filePolicy(item, key, parameters = {}) {
   return null;
 }
 
-export function requiredDestinations(item, parameters = {}) {
+export function requiredDestinations(item, parameters = {}, { dryRun = false } = {}) {
+  if (item.command === "aicard chart build" && !dryRun) return ["out"];
   if (parameters["url-only"] === true && Object.hasOwn(item.parameters, "url-only")) return [];
   if (alwaysOutputs.has(item.command)) return ["output"];
   if (item.command === "mail message export") return ["filename"];
@@ -34,9 +36,9 @@ export function requiredDestinations(item, parameters = {}) {
   return [];
 }
 
-export function assertSafeOptions(item, parameters, { validateRequired = true } = {}) {
+export function assertSafeOptions(item, parameters, { validateRequired = true, dryRun = false } = {}) {
   if (parameters.overwrite === true) throw new BridgeError("FILE_OVERWRITE_NOT_ALLOWED", "Choose a new output path; this bridge does not enable native overwrite flags.");
-  if (validateRequired) for (const key of requiredDestinations(item, parameters)) {
+  if (validateRequired) for (const key of requiredDestinations(item, parameters, { dryRun })) {
     if (!Object.hasOwn(parameters, key)) throw new BridgeError("EXPLICIT_OUTPUT_REQUIRED", `This operation requires an explicit new ${key} inside the allowed files directory.`);
   }
   if (item.command === "mail attachment download" && !basename(parameters.name)) throw new BridgeError("INVALID_ARGUMENT", "Attachment name must be a plain filename without path components.");

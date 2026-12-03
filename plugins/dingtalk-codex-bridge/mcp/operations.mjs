@@ -18,7 +18,7 @@ const base = {
 const input = (properties, required) => ({ type: "object", properties, required, additionalProperties: false });
 const readHints = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 export const OPERATION_TOOL_DEFINITIONS = [
-  { name: "describe_dingtalk_sheet_operation", title: "Discover full sheet operations", description: "List all 99 pinned official Sheet operations or inspect one operation's parameters, semantics and confirmation requirements. Local metadata only. Inspect before using an unfamiliar operation.", inputSchema: input({ operation: base.operation, category: { type: "string", description: "Optional exact family/prefix, e.g. chart, range, filter, version." } }, []), annotations: readHints },
+  { name: "describe_dingtalk_sheet_operation", title: "Discover full sheet operations", description: `List all ${CATALOG.operations.length} pinned official Sheet operations or inspect one operation's parameters, semantics and confirmation requirements. Local metadata only. Inspect before using an unfamiliar operation.`, inputSchema: input({ operation: base.operation, category: { type: "string", description: "Optional exact family/prefix, e.g. chart, range, filter, version." } }, []), annotations: readHints },
   { name: "read_dingtalk_sheet_operation", title: "Run advanced sheet reads and exports", description: "Execute an allowlisted Sheet read, e.g. find, formula-verify, chart list, version list or xlsx/CSV export. File paths are confined to Downloads or DINGTALK_BRIDGE_FILES_DIR. No arbitrary CLI.", inputSchema: input({ ...base, operation: { ...base.operation, enum: reads } }, ["operation", "profile"]), annotations: readHints },
   { name: "write_dingtalk_sheet_operation", title: "Create and edit DingTalk spreadsheets", description: "Execute allowlisted Sheet mutations: create, cell/CSV/formula writes, append, worksheets, rows/columns, styles, sort, filters, charts, pivot tables, images, versions and import. User intent must authorize the change. Read back before claiming success; never blindly retry an unknown write. Comments require explicit comment/message intent.", inputSchema: input({ ...base, operation: { ...base.operation, enum: writes }, dry_run: { type: "boolean", default: false }, confirmed: { type: "boolean", default: false, description: "Set true only when the user's existing instructions authorize the specific destructive operation and exact target. Reuse authorization already given; do not ask again unnecessarily." } }, ["operation", "profile"]), annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true } }
 ];
@@ -125,6 +125,11 @@ export function createOperations({ cli, spreadsheet, validateId, validateProfile
       if (spec.type === "array") {
         for (const entry of value) { if (typeof entry !== "string") invalid(`${key} must contain strings.`); argv.push(`--${key}=${entry}`); }
       } else argv.push(`--${key}=${typeof value === "object" ? JSON.stringify(value) : String(value)}`);
+    }
+    if (item.operation === "range batch-set-style") {
+      if (Boolean(normalized.batch) === (normalized.ranges !== undefined)) invalid("Pass exactly one of ranges or batch.");
+      const entries = normalized.batch ? await jsonValue("@" + normalized.batch) : normalized.ranges;
+      if (!Array.isArray(entries) || entries.length < 1 || entries.length > 20) invalid("Batch style updates accept 1..20 ranges.");
     }
     if (boundedReads.has(item.operation)) {
       if (!normalized.range) invalid("A bounded range is required for this read; use info to find data boundaries.");

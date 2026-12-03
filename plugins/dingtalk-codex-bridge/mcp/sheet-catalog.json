@@ -1,6 +1,6 @@
 {
-  "version": "1.0.67",
-  "source": "official DWS v1.0.67 runtime schema; no network discovery",
+  "version": "1.0.70",
+  "source": "official DWS v1.0.70 runtime schema; no network discovery",
   "operations": [
     {
       "operation": "add-dimension",
@@ -92,7 +92,7 @@
     },
     {
       "operation": "batch-update",
-      "description": "将多个写操作打包为一次原子请求执行。\n\n默认严格事务模式：任一子操作失败则整批回滚。\n传 --continue-on-error 切换为宽松模式（遇失败继续执行）。\n由于子操作可包含清除、删除等破坏性操作，真实执行必须获得用户确认后加 --yes。\n使用 --dry-run 可预览翻译后的完整请求，不需要 --yes，也不会调用远程接口。\n\ntoolName 使用 CLI 命令名（与原子命令一致），input 的键用 CLI flag 名去掉 --。\nCLI 层自动翻译为 MCP toolName + 参数名，无需记忆 MCP 参数名。\nsource-range 的语义按 toolName 隔离：set-dropdown 中表示下拉候选项来源，\nrange fill/copy-to/move-to 中表示待填充、复制或移动的数据源区域。\n\n支持的 CLI 命令名:\n  range clear / range update / merge-cells / unmerge-cells / update-dimension\n  range fill / range copy-to / add-dimension / delete-dimension / move-dimension\n  group-dimension / ungroup-dimension\n  set-dropdown / delete-dropdown / csv-put / delete-float-image\n  range set-style / replace / insert-dimension / range move-to / range sort\n  new / delete-sheet / update / show-gridline / hide-gridline\n  chart delete / pivot-table delete\n  cond-format create / cond-format update / cond-format delete\n  filter create / filter update / filter delete\n  filter-view create / filter-view update / filter-view delete\n  create-float-image / update-float-image\n其中 csv-put 与独立命令语义一致：input 可传 \"auto-convert\":false，关闭非公式\n字段的自动类型转换；CSV 字段值以 = 开头时仍按公式解析，其他字段按普通文本\n原样写入（例如 \"'=1+1\" 会保留前置单引号）。缺省或 true 保持现有自动转换行为。\nset-dropdown 不接受顶层 colors/source-colors；Inline 颜色应写在 options[].color，\nSourceRange 颜色写入暂不支持。\n\n新增子操作执行严格本地校验：未知字段、错误 JSON 类型、把整数或布尔值写成\n字符串，以及 float-image 的 file 本地上传模式都会在发请求前拒绝。\n批内不支持 $ref 或引用前序结果；create 返回的服务端原始 data（含 ID 时）只能\n供调用方在下一次请求使用。update 改名或 delete-sheet 后，后续操作若仍按旧名\n定位会失败：严格模式整批回滚，宽松模式则保留此前已成功的操作。跨操作关联时\n优先使用稳定的 sheet ID。\n\n注意：batch-update 中 group-dimension 适合默认展开分组；需要 --group-state fold 时请使用独立\ndws sheet group-dimension 命令。\n\n--operations 是 JSON 数组，每项包含:\n  toolName  CLI 命令名（如 \"range clear\", \"range update\"）\n  input     该命令的入参（不含 --node），键用 flag 名去掉 --\n\nCLI 会在本地完成翻译后把最终数组编码到 MCP operationsJson 字符串中，以保持\nnumber/boolean 类型；--dry-run 展示的是这个带转义的实际远端参数。写失败时不会\n切换到旧 operations 入口重试。\n\n完整映射表见:\n  dingtalk-workspace/references/products/sheet/sheet-batch-operations.md",
+      "description": "将多个写操作打包为一次原子请求执行。\n\n默认严格事务模式：任一子操作失败则整批回滚。\n传 --continue-on-error 切换为宽松模式（遇失败继续执行）。\n由于子操作可包含清除、删除等破坏性操作，真实执行必须获得用户确认后加 --yes。\n使用 --dry-run 可预览翻译后的完整请求，不需要 --yes，也不会调用远程接口。\n\ntoolName 使用 CLI 命令名（与原子命令一致），input 的键用 CLI flag 名去掉 --。\nCLI 层自动翻译为 MCP toolName + 参数名，无需记忆 MCP 参数名。\nsource-range 的语义按 toolName 隔离：set-dropdown 中表示下拉候选项来源，\nrange fill/copy-to/move-to 中表示待填充、复制或移动的数据源区域。\n\n支持的 CLI 命令名:\n  range clear / range update / merge-cells / unmerge-cells / update-dimension\n  range fill / range copy-to / add-dimension / delete-dimension / move-dimension\n  group-dimension / ungroup-dimension\n  set-dropdown / delete-dropdown / csv-put / delete-float-image\n  range set-style / replace / insert-dimension / range move-to / range sort\n  new / delete-sheet / update / show-gridline / hide-gridline\n  chart delete / pivot-table delete\n  cond-format create / cond-format update / cond-format delete\n  filter create / filter update / filter delete\n  filter-view create / filter-view update / filter-view delete\n  create-float-image / update-float-image\n其中 csv-put 与独立命令语义一致：input 可传 \"auto-convert\":false，关闭非公式\n字段的自动类型转换；CSV 字段值以 = 开头时仍按公式解析，其他字段按普通文本\n原样写入（例如 \"'=1+1\" 会保留前置单引号）。缺省或 true 保持现有自动转换行为。\nset-dropdown 不接受顶层 colors/source-colors；Inline 颜色应写在 options[].color，\nSourceRange 颜色写入暂不支持。\n\nbatch-update 的 update 子操作中，index 只能单独更新，不能与 name/title/hidden/\nfrozen-row-count/frozen-column-count/tab-color 混用（包括 0、false 和空颜色）。\n需要同时修改时，在 --operations 中显式拆为两个 update：先更新其他属性，再单独更新 index，\n使用相同、稳定的 sheet-id。两个子操作各占一个操作/结果索引，单批总数仍最多 20 条。\n这条限制仅适用于 batch；独立 dws sheet update 仍可组合 index 与其他属性。\n\n新增子操作执行严格本地校验：未知字段、错误 JSON 类型、把整数或布尔值写成\n字符串，以及 float-image 的 file 本地上传模式都会在发请求前拒绝。\n批内不支持 $ref 或引用前序结果；create 返回的服务端原始 data（含 ID 时）只能\n供调用方在下一次请求使用。update 改名或 delete-sheet 后，后续操作若仍按旧名\n定位会失败：严格模式整批回滚，宽松模式则保留此前已成功的操作。跨操作关联时\n优先使用稳定的 sheet ID。\n\n注意：batch-update 中 group-dimension 适合默认展开分组；需要 --group-state fold 时请使用独立\ndws sheet group-dimension 命令。\n\n--operations 是 JSON 数组，每项包含:\n  toolName  CLI 命令名（如 \"range clear\", \"range update\"）\n  input     该命令的入参（不含 --node），键用 flag 名去掉 --\n\nCLI 会在本地完成翻译后把最终数组编码到 MCP operationsJson 字符串中，以保持\nnumber/boolean 类型；--dry-run 展示的是这个带转义的实际远端参数。写失败时不会\n切换到旧 operations 入口重试。\n\n完整映射表见:\n  dingtalk-workspace/references/products/sheet/sheet-batch-operations.md",
       "effect": "write",
       "risk": "medium",
       "confirmation": "user_required",
@@ -2024,14 +2024,14 @@
     },
     {
       "operation": "range batch-set-style",
-      "description": "批量为多个区域设置样式，CLI 组装为**一次** batch_update 调用，由服务端原子执行\n（底层每项走 set_cell_range 的 cellStyles/borderStyles）。任一项失败默认整批回滚。\n\n两种入口，二选一：\n\n1) --ranges（对齐飞书 +cells-batch-set-style）：同一组样式应用到多个区域，支持跨工作表\n   每项必须带工作表前缀（格式 \"SheetName!A1:B3\"），最多 100 项；样式用与 set-style 相同的 flag。\n\n2) --batch <file>（每项可用不同样式）：JSON 数组，每个元素为一个批次项\n[\n  {\n    \"sheetId\": \"Sheet1\",\n    \"range\":   \"A1:B3\",\n    \"bgColor\":    \"#FFF2CC\",\n    \"fontSize\":   12,\n    \"hAlign\":     \"center\",\n    \"fontWeight\": \"bold\",\n    \"fontStyle\":  \"italic\",\n    \"fontLine\":   \"underline\",\n    \"fontFamily\": \"Arial\",\n    \"borderStylesJson\": \"{\\\"top\\\":{\\\"style\\\":\\\"solid\\\"}}\",\n    \"numberFormat\": \"General\"\n  },\n  {\n    \"sheetId\": \"Sheet1\",\n    \"range\":   \"C1:C5\",\n    \"bgColorsJson\": \"[[\\\"#FF0000\\\"],[\\\"#00FF00\\\"],[\\\"#0000FF\\\"],[\\\"#FFFF00\\\"],[\\\"#FF00FF\\\"]]\"\n  }\n]\n\n每项执行与 set-style 一致的本地校验（至少一项样式字段 + rows≤1000 + rows×cols≤30000 + 枚举），\n全部校验通过后才下发，避免部分生效。\n批量上限：最多 100 个区域，且**所有区域累计**不超过 200000 个单元格（一次请求要把全部\n单元格矩阵建好，累计量才是真正的峰值约束）。超出请拆成多次调用。\n--continue-on-error 透传给服务端 batch_update：默认严格事务（失败整批回滚），传入后遇失败继续执行其余项。",
+      "description": "批量为多个区域设置样式，CLI 组装为**一次** batch_update 调用，由服务端原子执行\n（底层每项走 set_cell_range 的 cellStyles/borderStyles）。任一项失败默认整批回滚。\n\n两种入口，二选一：\n\n1) --ranges（对齐飞书 +cells-batch-set-style）：同一组样式应用到多个区域，支持跨工作表\n   每项必须带工作表前缀（格式 \"SheetName!A1:B3\"），最多 20 项；样式用与 set-style 相同的 flag。\n\n2) --batch <file>（每项可用不同样式）：JSON 数组，每个元素为一个批次项\n[\n  {\n    \"sheetId\": \"Sheet1\",\n    \"range\":   \"A1:B3\",\n    \"bgColor\":    \"#FFF2CC\",\n    \"fontSize\":   12,\n    \"hAlign\":     \"center\",\n    \"fontWeight\": \"bold\",\n    \"fontStyle\":  \"italic\",\n    \"fontLine\":   \"underline\",\n    \"fontFamily\": \"Arial\",\n    \"borderStylesJson\": \"{\\\"top\\\":{\\\"style\\\":\\\"solid\\\"}}\",\n    \"numberFormat\": \"General\"\n  },\n  {\n    \"sheetId\": \"Sheet1\",\n    \"range\":   \"C1:C5\",\n    \"bgColorsJson\": \"[[\\\"#FF0000\\\"],[\\\"#00FF00\\\"],[\\\"#0000FF\\\"],[\\\"#FFFF00\\\"],[\\\"#FF00FF\\\"]]\"\n  }\n]\n\n每项执行与 set-style 一致的本地校验（至少一项样式字段 + rows≤1000 + rows×cols≤30000 + 枚举），\n全部校验通过后才下发，避免部分生效。\n批量上限：两个入口都最多 20 个区域，且**所有区域累计**不超过 200000 个单元格（一次请求要把全部\n单元格矩阵建好，累计量才是真正的峰值约束）。超出请拆成多次调用。\n--continue-on-error 透传给服务端 batch_update：默认严格事务（失败整批回滚），传入后遇失败继续执行其余项。",
       "effect": "write",
       "risk": "medium",
       "confirmation": "not_required",
       "idempotency": "unknown",
       "parameters": {
         "batch": {
-          "description": "批次配置 JSON 文件路径（与 --ranges 二选一，每项可用不同样式）",
+          "description": "批次配置 JSON 文件路径，最多 20 项（与 --ranges 二选一，每项可用不同样式）",
           "required": false,
           "type": "string"
         },
@@ -2121,7 +2121,7 @@
           "type": "string"
         },
         "ranges": {
-          "description": "目标区域 JSON 数组，每项须带工作表前缀且最多 100 项，如 '[\"Sheet1!A1:B2\",\"Sheet2!D1:D10\"]'（与 --batch 二选一，同一组样式应用到所有区域）",
+          "description": "目标区域 JSON 数组，每项须带工作表前缀且最多 20 项，如 '[\"Sheet1!A1:B2\",\"Sheet2!D1:D10\"]'（与 --batch 二选一，同一组样式应用到所有区域）",
           "format": "a1-range",
           "required": false,
           "type": "string"

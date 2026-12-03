@@ -8,12 +8,12 @@ import { pathToFileURL } from "node:url";
 import { BridgeError, DWS_VERSION, execCli, managedCliPath, createRunner, redact } from "../mcp/cli.mjs";
 
 export const ARTIFACTS = {
-  "darwin-arm64": ["dws-darwin-arm64.tar.gz", "ffbb8962de879a5693ea380654813f45f9252f39d5527a24e135567aa2c36dea"],
-  "darwin-x64": ["dws-darwin-amd64.tar.gz", "1021d30296534c380bd27967b1641d5a5e42573e263c56d8a984dd13eb9991c2"],
-  "linux-arm64": ["dws-linux-arm64.tar.gz", "1170453962f1bd049f27097385cab8b68dbf25cd69f45eb020e5d3bca0cad605"],
-  "linux-x64": ["dws-linux-amd64.tar.gz", "25959351407e51d4aba7638790ff1cd04fdd7eaa56b313a26b689c03628e0ee2"],
-  "win32-arm64": ["dws-windows-arm64.zip", "349cec555a59dff53ceb142ccf2f9e29727bf879ceb045fb9f51962226b5dcb2"],
-  "win32-x64": ["dws-windows-amd64.zip", "3cb839866497405581c8ba5ef069e635495e9ee8afa8ff736c11f66db726184e"]
+  "darwin-arm64": ["dws-darwin-arm64.tar.gz", "b3d09787741abd64c5a5372d6985ee0f451eaf87f6c6be0a6bfbc2bc9b37943e"],
+  "darwin-x64": ["dws-darwin-amd64.tar.gz", "72f85c67bfe0f491cf602495a9db275186b7bf353fd6fd3ae9b1fa5d6834fd93"],
+  "linux-arm64": ["dws-linux-arm64.tar.gz", "b5631700e7c86f88fdfcb9278aa28ca83577832991089a23cf77968e414d02b8"],
+  "linux-x64": ["dws-linux-amd64.tar.gz", "b3273c91b23d7f300c5b1dae0a6737919fffc2badd3a9834de3289d3e89cdb81"],
+  "win32-arm64": ["dws-windows-arm64.zip", "60ce5ac2d7b6993b21db7dae3e026149a3054ad64407f0f00d1c3d5e08c499b1"],
+  "win32-x64": ["dws-windows-amd64.zip", "490625ef330d80b68423618c2406309f3a5ee13461224d18fc00ce84c028ae87"]
 };
 const digest = data => createHash("sha256").update(data).digest("hex");
 export async function installCli({ archive, env = process.env, signal, execute = execCli } = {}) {

@@ -4,7 +4,7 @@ import { constants } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const DWS_VERSION = "1.0.67";
+export const DWS_VERSION = "1.0.70";
 export const CLI_TIMEOUT_MS = 40_000;
 export class BridgeError extends Error {
   constructor(code, message, details) {
@@ -40,13 +40,13 @@ export function redact(value) {
   if (Array.isArray(value)) return value.map(redact);
   if (value && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k,
-      /^(?:access[_-]?token|refresh[_-]?token|app[_-]?secret|client[_-]?secret|device[_-]?code|authorization|cookie|set-cookie|password|secret|private[_-]?key|api[_-]?key|token|webhook[_-]?token)$/i.test(k)
+      /^(?:(?:access|refresh|sdk|voip[_-]?sdk)[_-]?token|app[_-]?secret|client[_-]?secret|device[_-]?code|authorization|cookie|set-cookie|password|secret|private[_-]?key|api[_-]?key|token|webhook[_-]?token)$/i.test(k)
         ? "[REDACTED]" : redact(v)]));
   }
   if (typeof value !== "string") return value;
   return value.replace(/\bBearer\s+[^\s"']+/giu, "Bearer [REDACTED]")
     .replace(/https:\/\/[^\s"'<>]*[?&](?:signature|x-oss-signature|x-amz-signature|auth_key|ossaccesskeyid)=[^\s"'<>]*/giu, "[TEMPORARY_DOWNLOAD_URL_REDACTED]")
-    .replace(/((?:access[_-]?token|refresh[_-]?token|app[_-]?secret|client[_-]?secret|device[_-]?code)["']?\s*[:=]\s*["']?)[^\s,"'&}]+/giu, "$1[REDACTED]");
+    .replace(/((?:(?:access|refresh|sdk|voip[_-]?sdk)[_-]?token|app[_-]?secret|client[_-]?secret|device[_-]?code)["']?\s*[:=]\s*["']?)[^\s,"'&}]+/giu, "$1[REDACTED]");
 }
 
 export function execCli(executable, argv, { env = process.env, timeout = CLI_TIMEOUT_MS, cwd, input, signal } = {}) {
@@ -118,7 +118,8 @@ export function parseCliResult({ code, stdout, stderr = "", allowPrimitive = fal
   if (code !== 0 || failure) {
     const candidate = failure && typeof failure === "object" ? failure : typeof failure === "string" ? { message: failure } : {};
     // Small, redacted structured facts only. Do not return stdout/stderr or request headers.
-    const facts = Object.fromEntries(["code", "category", "type", "subtype", "reason", "message", "hint", "requestId", "traceId", "server_error_code", "upstream_code"].filter(k => candidate[k] !== undefined).map(k => [k, candidate[k]]));
+    const factKeys = ["code", "category", "type", "subtype", "reason", "message", "hint", "requestId", "traceId", "trace_id", "server_error_code", "upstream_code", "error_category", "outcome", "unknown", "execution_started", "retryable"];
+    const facts = Object.fromEntries(factKeys.filter(k => ["string", "number", "boolean"].includes(typeof candidate[k])).map(k => [k, candidate[k]]));
     facts.exit_code = code;
     const recovery = recoveryFacts(parsed);
     if (recovery.length) facts.recovery = recovery;

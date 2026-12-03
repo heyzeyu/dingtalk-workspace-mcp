@@ -25,16 +25,17 @@ test("event previews are bounded, do not subscribe, and reject bus/file override
   assert.equal(result.remote_called, false); assert.ok(result.plan.includes("--duration=5s"));
   await assert.rejects(adapters.call("listen_dingtalk_events", { profile: "dingFixture:userFixture", event_keys: ["user_calendar_event_changed"], seconds: 0 }));
   await assert.rejects(adapters.call("listen_dingtalk_events", { profile: "dingFixture:userFixture", event_keys: ["user_calendar_event_changed"], parameters: { foreground: true } }));
+  await assert.rejects(adapters.call("listen_dingtalk_events", { profile: "dingFixture:userFixture", event_keys: ["user_calendar_event_changed"], parameters: { "include-voip-sdk-token": true } }), { code: "INVALID_ARGUMENT" });
 });
 test("event NDJSON is parsed and credentials are redacted without killing a shared bus", async () => {
   const signals = [];
   const { adapters } = fixture(() => {
     const child = new EventEmitter(); child.stdin = new PassThrough(); child.stdout = new PassThrough(); child.stderr = new PassThrough(); child.kill = signal => { signals.push(signal); };
-    setImmediate(() => { child.stdout.write('{"event_type":"fixture","data":{"accessToken":"private"}}\n'); child.emit("close", 0); });
+    setImmediate(() => { child.stdout.write('{"event_type":"fixture","data":{"accessToken":"private","sdkAuth":{"sdkToken":"private","sdkAppId":"fixture"}}}\n'); child.emit("close", 0); });
     return child;
   });
   const result = await adapters.call("listen_dingtalk_events", { profile: "dingFixture:userFixture", event_keys: ["user_calendar_event_changed"], seconds: 1 });
-  assert.equal(result.count, 1); assert.equal(result.events[0].data.accessToken, "[REDACTED]"); assert.equal(result.delivery_verified, true); assert.ok(!signals.includes("SIGKILL"));
+  assert.equal(result.count, 1); assert.equal(result.events[0].data.accessToken, "[REDACTED]"); assert.deepEqual(result.events[0].data.sdkAuth, { sdkToken: "[REDACTED]", sdkAppId: "fixture" }); assert.equal(result.delivery_verified, true); assert.ok(!signals.includes("SIGKILL"));
 });
 
 test("published MCP previews keep native schema gating and block unapproved actual calls", async () => {

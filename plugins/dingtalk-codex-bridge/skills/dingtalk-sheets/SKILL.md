@@ -5,7 +5,7 @@ description: 读写钉钉原生在线电子表格，包括创建表格、编辑�
 
 # 钉钉在线表格
 
-使用本插件的 `dingtalk_sheets` MCP 工具。0.4.0 保留固定官方 DWS 1.0.67 的 99 项 Sheet 操作；登录由官方 CLI 管理。AI 多维表和其他业务使用同插件的 dingtalk-workspace Skill。
+使用本插件的 `dingtalk_sheets` MCP 工具。0.5.0 固定官方 DWS 1.0.70 的 99 项 Sheet 操作；登录由官方 CLI 管理。AI 多维表和其他业务使用同插件的 dingtalk-workspace Skill。
 
 ## 写入和完整能力
 
@@ -63,7 +63,7 @@ node /absolute/path/to/dingtalk-codex-bridge/scripts/setup.mjs status
 node /absolute/path/to/dingtalk-codex-bridge/scripts/setup.mjs login
 ```
 
-依赖锁定官方 DWS `1.0.67`，安装器校验下载包 SHA-256，不安装其他钉钉技能、不更改全局 CLI。
+依赖锁定官方 DWS `1.0.70`，安装器校验下载包 SHA-256，不安装其他钉钉技能、不更改全局 CLI。
 
 已有有效登录时直接复用，不重新登录。`login` 默认设备授权，`login --device` 显式使用相同流程；传统本机回调只在明确需要时使用 `login --browser`。官方设备流是持续轮询命令，不支持飞书 CLI 的 `--no-wait`/`--device-code` 参数。使用可返回进程会话的执行工具启动，及时展示官方授权页面，让用户完成授权，再继续检查同一进程。
 

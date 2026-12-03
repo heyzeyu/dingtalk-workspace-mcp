@@ -7,7 +7,7 @@ const url = "https://alidocs.dingtalk.com/i/nodes/realNode";
 const args = { url, profile: "dingOrg:user1", sheet_id: "sheet1", range: "A1:B2" };
 function fixture(responses) {
   const calls = [];
-  const runner = { runtime: async () => ({ version: "1.0.67" }), run: async argv => { calls.push(argv); if (!responses.length) throw Error("Unexpected call"); return responses.shift(); } };
+  const runner = { runtime: async () => ({ version: "1.0.70" }), run: async argv => { calls.push(argv); if (!responses.length) throw Error("Unexpected call"); return responses.shift(); } };
   return { bridge: createBridge(runner), calls };
 }
 const native = { success: true, result: { extension: "axls", nodeId: "realNode", name: "Test" } };

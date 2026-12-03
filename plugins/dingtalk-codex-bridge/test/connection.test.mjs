@@ -20,7 +20,7 @@ class LoginProcess extends EventEmitter {
 function fixture(options = {}) {
   const calls = [], browsers = [], children = [];
   const state = { ready: false, installed: true, installs: 0, snapshots: [] };
-  const runner = { runtime: async () => { if (!state.installed) throw new BridgeError("CLI_MISSING", "missing"); return { executable: "/fixture/dws", version: "1.0.67" }; } };
+  const runner = { runtime: async () => { if (!state.installed) throw new BridgeError("CLI_MISSING", "missing"); return { executable: "/fixture/dws", version: "1.0.70" }; } };
   const connection = createConnection({
     runner,
     readStatus: async selected => { state.snapshots.push(selected); return { profile: state.ready ? profile : null, auth: { authenticated: state.ready } }; },
@@ -211,7 +211,7 @@ test("closing before a repair-required snapshot returns does not initialize cred
 test("closing before a missing-runtime check returns does not install afterwards", async () => {
   let release, runs = 0, installs = 0;
   const wait = new Promise(resolve => { release = resolve; });
-  const f = fixture({ runner: { runtime: async () => { if (++runs === 1) { await wait; throw new BridgeError("CLI_MISSING", "missing"); } return { executable: "/fixture/dws", version: "1.0.67" }; } }, install: async () => { installs++; } });
+  const f = fixture({ runner: { runtime: async () => { if (++runs === 1) { await wait; throw new BridgeError("CLI_MISSING", "missing"); } return { executable: "/fixture/dws", version: "1.0.70" }; } }, install: async () => { installs++; } });
   const request = f.connection.call("connect_dingtalk"); await tick(); f.connection.close(); release();
   await assert.rejects(request, { code: "CONNECTION_CLOSED" }); assert.equal(installs, 0);
 });
@@ -404,9 +404,9 @@ for (const completeLogin of [true, false]) test(completeLogin ? "MCP authorizati
     const bin = path.join(root, "bin"); await mkdir(bin);
     const opener = path.join(bin, process.platform === "darwin" ? "open" : "xdg-open"); await writeFile(opener, "#!/bin/sh\nexit 0\n"); await chmod(opener, 0o755);
     const fake = path.join(root, "dws");
-    await writeFile(fake, `#!/usr/bin/env node\nimport fs from 'node:fs';\nconst root=process.env.DWS_CONFIG_DIR;const args=process.argv.slice(2);\nif(args.includes('--version')){console.log('dws version v1.0.67 (fixture)');}\nelse if(args[0]==='auth'&&args[1]==='status'){console.log(JSON.stringify(fs.existsSync(root+'/approved')?{authenticated:true,corp_id:'dingFixture',user_id:'fixtureUser'}:{authenticated:false}));}\nelse if(args[0]==='auth'&&args[1]==='login'){setTimeout(()=>process.exit(2),5000).unref();fs.writeFileSync(root+'/login-pid',String(process.pid));process.stderr.write(${JSON.stringify(pendingPrompt)});const poll=setInterval(()=>{if(fs.existsSync(root+'/approved')){clearInterval(poll);console.log(JSON.stringify({success:true,token_valid:true,corp_id:'dingFixture',user_id:'fixtureUser'}));}},20);}\nelse{process.exit(1);}\n`); await chmod(fake, 0o755);
+    await writeFile(fake, `#!/usr/bin/env node\nimport fs from 'node:fs';\nconst root=process.env.DWS_CONFIG_DIR;const args=process.argv.slice(2);\nif(args.includes('--version')){console.log('dws version v1.0.70 (fixture)');}\nelse if(args[0]==='auth'&&args[1]==='status'){console.log(JSON.stringify(fs.existsSync(root+'/approved')?{authenticated:true,corp_id:'dingFixture',user_id:'fixtureUser'}:{authenticated:false}));}\nelse if(args[0]==='auth'&&args[1]==='login'){setTimeout(()=>process.exit(2),5000).unref();fs.writeFileSync(root+'/login-pid',String(process.pid));process.stderr.write(${JSON.stringify(pendingPrompt)});const poll=setInterval(()=>{if(fs.existsSync(root+'/approved')){clearInterval(poll);console.log(JSON.stringify({success:true,token_valid:true,corp_id:'dingFixture',user_id:'fixtureUser'}));}},20);}\nelse{process.exit(1);}\n`); await chmod(fake, 0o755);
     process.env.DWS_CLI_PATH = fake; process.env.DWS_CONFIG_DIR = root; process.env.PATH = bin + path.delimiter + previous.PATH;
-    client = new McpClient(); assert.equal((await client.initialize()).serverInfo.version, "0.4.1");
+    client = new McpClient(); assert.equal((await client.initialize()).serverInfo.version, "0.5.0");
     assert.equal((await client.request("tools/list")).tools.length, 20);
     const started = await client.call("connect_dingtalk"); assert.equal(started.status, "awaiting_authorization");
     const pid = Number(await readFile(path.join(root, "login-pid"), "utf8")); process.kill(pid, 0);

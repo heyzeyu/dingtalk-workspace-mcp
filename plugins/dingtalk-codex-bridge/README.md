@@ -1,4 +1,6 @@
-# 钉钉 Workspace Codex MCP 0.4.1
+# 钉钉 Workspace Codex MCP 0.5.0
+
+0.5.0 升级至官方稳定版 v1.0.70，接入企业事件、网络诊断、AI 外呼、钉钉运动、A2UI 图表、白板插图及新版业务参数。
 
 0.4.1 加强登录重试、取消、超时、保存确认与状态复查；[登录故障与解决方案](LOGIN-TROUBLESHOOTING.md) 列出验收范围和处理步骤。
 
@@ -8,11 +10,11 @@
 
 0.3.2 修复 macOS 运行时警告夹在原生错误 JSON 前时的解析，保留官方业务错误码，避免把权限不足误报为响应格式异常。
 
-基于官方 [DingTalk Workspace CLI](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli) 的非官方适配插件，固定依赖 **DWS 1.0.67**。
+基于官方 [DingTalk Workspace CLI](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli) 的非官方适配插件，固定依赖 **DWS 1.0.70**。
 
 ## 接入范围
 
-索引 33 个业务域和本机命令，共 1,596 条。1,502 条业务命令可通过结构化 MCP 路由调用（690 读、727 写、85 删除等操作）；事件流、Raw OpenAPI、已发布 MCP 和诊断单独适配。52 条登录、凭据、配置、持久 Agent 命令提供本机流程指引；33 条官方已撤下或占位命令不可执行。
+索引 37 个产品域和本机命令，共 1,655 条。1,557 条业务命令可通过结构化 MCP 路由调用；事件流、Raw OpenAPI、已发布 MCP 和诊断单独适配。54 条登录、凭据、配置、持久 Agent 命令提供本机流程指引；33 条官方已撤下或占位命令不可执行。
 
 业务包括文档、在线电子表格、AI 多维表、钉盘、知识库、日历、待办、通讯录、聊天、邮件、DING、审批、日志、合同、考勤、人才、听记、脑图、白板、HTML/Markdown、开发平台、审计与事件等。各操作能否在实际组织执行仍取决于授权和业务条件。
 
@@ -50,9 +52,9 @@ codex plugin marketplace add /absolute/path/to/unpacked-directory
 codex plugin add dingtalk-codex-bridge@dingtalk-local
 ```
 
-升级已有来源时替换保留的源码目录，再执行 plugin add。若解压到新目录且同名 marketplace 仍指向旧目录，先将本地来源指向新目录。确认安装版本 0.4.1，新开聊天加载；必要时重启 Codex。
+升级已有来源时替换保留的源码目录，再执行 plugin add。若解压到新目录且同名 marketplace 仍指向旧目录，先将本地来源指向新目录。确认安装版本 0.5.0，新开聊天加载；必要时重启 Codex。
 
-CLI 保存在 `~/.local/share/dingtalk-codex-bridge/dws/1.0.67/<platform>-<arch>/dws`（Windows 为 dws.exe）。下载按固定官方 SHA-256 校验，运行检查版本并禁用自动更新检查，不覆盖全局 CLI，也不安装上游其他 Skills。
+CLI 保存在 `~/.local/share/dingtalk-codex-bridge/dws/1.0.70/<platform>-<arch>/dws`（Windows 为 dws.exe）。下载按固定官方 SHA-256 校验，运行检查版本并禁用自动更新检查，不覆盖全局 CLI，也不安装上游其他 Skills。
 
 一般无需先运行安装命令，首次聊天连接会自动准备依赖。需要手动准备时运行 `node plugins/dingtalk-codex-bridge/scripts/setup.mjs install-cli`。离线安装同版本官方发行包：
 
@@ -93,7 +95,8 @@ node plugins/dingtalk-codex-bridge/scripts/setup.mjs login --browser
 | DWS_CONFIG_DIR | 显式选择官方 DWS 配置目录 |
 | DINGTALK_BRIDGE_CACHE_DIR | 本插件 CLI 缓存目录 |
 | DINGTALK_BRIDGE_FILES_DIR | 文件允许目录，默认 ~/Downloads |
-| DWS_CLIENT_ID / DWS_CLIENT_SECRET | 原生 Raw API 的独立自建应用认证；用户 OAuth 不替代它 |
+| DWS_CLIENT_ID / DWS_CLIENT_SECRET | 原生 Raw API 与企业事件发送的企业自建应用凭据 |
+| DWS_PROXY / DWS_NO_PROXY / DWS_CA_BUNDLE | 官方核心 HTTP 出口、绕过列表及附加 CA |
 | DINGTALK_BRIDGE_SECRET_DOC_PASSWORD | 文档口令引用，实际值仅由本机服务器环境传入 |
 | DINGTALK_BRIDGE_SECRET_WEBHOOK_TOKEN | Webhook Token 引用 |
 
@@ -101,7 +104,11 @@ node plugins/dingtalk-codex-bridge/scripts/setup.mjs login --browser
 
 ## 使用流程
 
-先 discover 找业务命令，再 describe 查看精确 leaf。所有业务调用显式传 `profile=CORP_ID:USER_ID`，parameters 使用原生 flag 名，不带 `--`；JSON 字段可直接传对象或数组，位置参数仅在 Usage 声明时使用。
+先 discover 找业务命令，再 describe 查看精确 leaf。用户身份调用显式传 `profile=CORP_ID:USER_ID`。parameters 使用原生 flag 名，JSON 字段可直接传对象或数组。位置参数以 Usage 为准。
+
+- 企业事件发送使用 `write_dingtalk_command` 的 `event send`，由本机服务器环境提供成对的企业应用凭据。参数需要已发布的事件键、Schema 版本、事件 ID、接收人和业务 JSON。预览可用 `dry_run=true`，实际发送需要明确授权。按照事件 ID 核对投递结果。
+- `config network show` 和 `config network explain` 可通过读取工具查看生效配置或计算目标路由。设置与重置在本机 CLI 完成。代理覆盖范围见 [官方网络配置说明](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/v1.0.70/docs/network-proxy.md)。
+- AI 表格批量写入状态不明时，用原 `client-token` 查询 `aitable +record-write-result`。MCP 文件参数 `write-intent` 支持允许目录内的文件，DWS 默认恢复目录中的原文件可通过本机 CLI 使用。包含更新的批次按原记录 ID 分别回读。
 
 读取示例（ID 必须来自真实读取结果）：
 

@@ -1,6 +1,6 @@
-# 登录自检与解决方案（0.4.1）
+# 登录自检与解决方案（0.5.0）
 
-适用：本机 macOS + Node.js 20+ + Codex 插件。固定官方 DWS 1.0.67。插件管理官方 CLI 的设备授权进程，凭据仍由官方 CLI 和系统凭据存储管理。
+适用：本机 macOS + Node.js 20+ + Codex 插件。固定官方 DWS 1.0.70。插件管理官方 CLI 的设备授权进程，凭据仍由官方 CLI 和系统凭据存储管理。
 
 ## 正常连接
 
@@ -12,7 +12,7 @@
 
 ## 已修复的边界
 
-| 问题 | 0.4.1 行为与验证 |
+| 问题 | 0.5.0 行为与验证 |
 |---|---|
 | 官方重试换了设备码，浏览器还停在旧页面 | 打开新码对应的官方页；旧启动器的迟到结果不覆盖新页面状态。合成进程测试通过。 |
 | 会话关闭后，刚返回的检查继续安装或初始化 | 每个后续阶段先检查关闭/取消状态；依赖下载支持取消。延迟回执测试通过。 |
@@ -31,11 +31,11 @@
 |---|---|
 | 扫码后出现 `127.0.0.1` / `ERR_CONNECTION_REFUSED` | 新引导使用设备流，不依赖本地回调。旧终端 `login --browser` 可能因进程结束、端口不可用或跨机器访问而失联；成功后刷新旧回调页也可能报错。先查登录状态，再用“连接钉钉”走新流程；不要据此清除授权。 |
 | 安装后没有工具 / `node` 找不到 | MCP 还未启动，扫码无法解决。确认 `node --version` 为 20+，`command -v node` 能找到可执行文件；确认 macOS 图形应用的启动环境也可用，重启 Codex。若终端有 Node 而 Codex 没有，修复其启动 PATH 或由安装者将插件 `.mcp.json` 的 command 配为本机 Node 的实际绝对路径，再重新安装。不要把自己的绝对路径分发给别人。 |
-| 仍显示旧版本，或没有连接工具 | 确认 marketplace 指向当前完整解压目录，重新执行 `codex plugin add dingtalk-codex-bridge@dingtalk-local`，新开聊天；必要时重启 Codex。当前版本应为 0.4.1、20 项工具。 |
+| 仍显示旧版本，或没有连接工具 | 确认 marketplace 指向当前完整解压目录，重新执行 `codex plugin add dingtalk-codex-bridge@dingtalk-local`，新开聊天；必要时重启 Codex。当前版本应为 0.5.0、20 项工具。 |
 | `DOWNLOAD_FAILED` / `AUTH_NETWORK_FAILED` / `AUTH_HANDSHAKE_TIMEOUT` | 检查本机代理、DNS 和网络。下载需要 GitHub 官方发行站，授权需要钉钉官方服务。修复网络后重新连接；不复制别人的缓存或登录目录。 |
-| GitHub 无法下载，但能访问钉钉 | 从可信网络下载同平台的官方 v1.0.67 发行包，用 `node plugins/dingtalk-codex-bridge/scripts/setup.mjs install-cli --archive /absolute/path/to/archive` 离线安装。安装器仍验证固定 SHA-256，然后在聊天连接。 |
+| GitHub 无法下载，但能访问钉钉 | 从可信网络下载同平台的官方 v1.0.70 发行包，用 `node plugins/dingtalk-codex-bridge/scripts/setup.mjs install-cli --archive /absolute/path/to/archive` 离线安装。安装器仍验证固定 SHA-256，然后在聊天连接。 |
 | `CHECKSUM_MISMATCH` | 不执行该文件。重新获取同版本、同平台官方发行包；不要跳过校验。 |
-| `CLI_VERSION_MISMATCH` | 使用固定 1.0.67。未设 `DWS_CLI_PATH` 时引导可安装受管版本；显式覆盖不会被擅自替换，需修正该路径/版本后重试。 |
+| `CLI_VERSION_MISMATCH` | 使用固定 1.0.70。未设 `DWS_CLI_PATH` 时引导可安装受管版本；显式覆盖不会被擅自替换，需修正该路径/版本后重试。 |
 | `SETUP_TOOL_MISSING` / `CLI_EXECUTION_DENIED` | 检查系统 curl/tar、文件权限。若 macOS 明确阻止已核验来源的官方程序，按系统“隐私与安全性”提供的单项允许方式处理；企业策略可能需要管理员。不要关闭全局系统防护。 |
 | `AUTH_STATE_UNAVAILABLE` / `AUTH_STORE_UNAVAILABLE` / `needs_attention` | 无法安全确定凭据状态，不等于未登录。确认处于原用户的 macOS 登录会话、钥匙串已解锁，处理系统访问提示或组织限制。先运行只读 status 诊断；必要时在相同 profile 下运行官方普通 status。不要运行 reset、删除凭据、钥匙串迁移或导出 Token 来“修复”。 |
 | `AUTH_ORGANIZATION_DENIED` | 组织未开启 CLI、当前用户/渠道未获准，或企业安全认证拒绝；联系组织管理员按官方入口开通。扫码成功并不保证组织准入通过。 |
@@ -61,6 +61,6 @@ node plugins/dingtalk-codex-bridge/scripts/setup.mjs status
 
 ## 依据
 
-- 固定官方源码：[设备登录及组织检查](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/63a7c4906c7dee10750011ea309b9eb78abb7eb0/internal/auth/device_flow.go)、[状态与刷新](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/63a7c4906c7dee10750011ea309b9eb78abb7eb0/internal/app/auth_command.go)、[只读状态](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/63a7c4906c7dee10750011ea309b9eb78abb7eb0/internal/app/auth_status_readonly.go)。
+- 固定官方源码：[设备登录及组织检查](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/2c2d17a41906e585e4c6d66ad1a8cfc77034b9b3/internal/auth/device_flow.go)、[状态与刷新](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/2c2d17a41906e585e4c6d66ad1a8cfc77034b9b3/internal/app/auth_command.go)、[只读状态](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/2c2d17a41906e585e4c6d66ad1a8cfc77034b9b3/internal/app/auth_status_readonly.go)。
 - [MCP 请求取消规范](https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/cancellation)。
 - [Apple：安全打开 Mac 上的 App](https://support.apple.com/102445)。

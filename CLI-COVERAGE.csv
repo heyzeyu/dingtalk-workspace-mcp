@@ -4,6 +4,9 @@ agoal +obj-template-list,agoal,mcp,read,low,available,Pinned public structured c
 agoal +report-statistics-list,agoal,mcp,read,low,available,Pinned public structured command
 agoal +report-submit-detail,agoal,mcp,read,low,available,Pinned public structured command
 agoal +user-rules,agoal,mcp,read,low,available,Pinned public structured command
+aicard chart build,aicard,mcp,write,low,available,Pinned public structured command
+aicard chart explain,aicard,mcp,read,low,available,Pinned public structured command
+aicard chart list,aicard,mcp,read,low,available,Pinned public structured command
 aicard explain,aicard,mcp,read,low,available,Pinned public structured command
 aicard lint,aicard,mcp,read,low,available,Pinned public structured command
 aicard preview,aicard,mcp,write,medium,available,Pinned public structured command
@@ -690,6 +693,10 @@ chat message update-text-emotion,chat,mcp,write,low,available,Pinned public stru
 chat group update-alias,chat,mcp,write,low,available,Pinned public structured command
 chat group upgrade-to-external,chat,mcp,destructive,high,available,Pinned public structured command
 chat conversation-file upload,chat,mcp,write,medium,available,Pinned public structured command
+config network explain,config,utility_adapter,read,low,available,Read-only native network configuration and offline route diagnostics
+config network reset,config,local_workflow,write,medium,available,Local network and trust configuration; use the official CLI outside business tools
+config network set,config,local_workflow,write,medium,available,Local network and trust configuration; use the official CLI outside business tools
+config network show,config,utility_adapter,read,low,available,Read-only native network configuration and offline route diagnostics
 contact user invite,contact,mcp,write,medium,available,Pinned public structured command
 contact label create,contact,mcp,write,medium,available,Pinned public structured command
 contact label add-members,contact,mcp,write,medium,available,Pinned public structured command
@@ -811,7 +818,9 @@ dev connect status,dev,mcp,write,medium,available,Pinned public structured comma
 dev connect stop,dev,mcp,write,medium,available,Pinned public structured command
 dev app create,dev,mcp,write,high,available,Pinned public structured command
 dev app version create,dev,mcp,write,high,available,Pinned public structured command
+dev event create,dev,mcp,write,high,available,Pinned public structured command
 dev liteapp create,dev,mcp,write,medium,available,Pinned public structured command
+dev event debug,dev,mcp,write,high,available,Pinned public structured command
 dev app delete,dev,mcp,destructive,high,available,Pinned public structured command
 dev liteapp delete,dev,mcp,destructive,high,available,Pinned public structured command
 dev app disable,dev,mcp,write,high,available,Pinned public structured command
@@ -823,15 +832,18 @@ dev app credentials get,dev,local_workflow,read,low,available,"Credential, deleg
 dev app scope get,dev,mcp,read,low,available,Pinned public structured command
 dev app version get,dev,mcp,read,low,available,Pinned public structured command
 dev app version status,dev,mcp,read,low,available,Pinned public structured command
+dev event get,dev,mcp,read,low,available,Pinned public structured command
 dev app robot get,dev,mcp,read,low,available,Pinned public structured command
 dev app webapp get,dev,mcp,read,low,available,Pinned public structured command
 dev liteapp credential,dev,local_workflow,read,high,available,"Credential, delegated authorization, dynamic executor or local Agent channel lifecycle; use the documented local CLI workflow"
 dev liteapp detail,dev,mcp,read,low,available,Pinned public structured command
+dev event lint,dev,mcp,read,low,available,Pinned public structured command
 dev app list,dev,mcp,read,low,available,Pinned public structured command
 dev app event list,dev,mcp,read,low,available,Pinned public structured command
 dev app member list,dev,mcp,read,low,available,Pinned public structured command
 dev app permission list,dev,mcp,read,low,available,Pinned public structured command
 dev app version list,dev,mcp,read,low,available,Pinned public structured command
+dev event list,dev,mcp,read,low,available,Pinned public structured command
 dev liteapp list,dev,mcp,read,low,available,Pinned public structured command
 dev mcp auth get,dev,local_workflow,read,medium,available,"Credential, delegated authorization, dynamic executor or local Agent channel lifecycle; use the documented local CLI workflow"
 dev mcp auth save,dev,local_workflow,write,medium,available,"Credential, delegated authorization, dynamic executor or local Agent channel lifecycle; use the documented local CLI workflow"
@@ -863,9 +875,11 @@ dev mcp tool update-hsf,dev,mcp,write,medium,available,Pinned public structured 
 dev mcp tool update,dev,mcp,write,medium,available,Pinned public structured command
 dev mcp tool versions,dev,mcp,read,medium,available,Pinned public structured command
 dev app version publish,dev,mcp,write,high,available,Pinned public structured command
+dev event publish,dev,mcp,write,high,available,Pinned public structured command
 dev app robot result,dev,mcp,read,low,available,Pinned public structured command
 dev app member remove,dev,mcp,write,high,available,Pinned public structured command
 dev app permission remove,dev,mcp,write,high,available,Pinned public structured command
+dev event offline,dev,mcp,write,high,available,Pinned public structured command
 dev doc search,dev,mcp,read,low,available,Pinned public structured command
 dev app scope set,dev,mcp,write,high,available,Pinned public structured command
 dev app robot config,dev,mcp,write,high,available,Pinned public structured command
@@ -875,7 +889,9 @@ dev app event subscribe,dev,mcp,write,high,available,Pinned public structured co
 dev app event unsubscribe,dev,mcp,write,high,available,Pinned public structured command
 dev app update,dev,mcp,write,high,available,Pinned public structured command
 dev app security config,dev,mcp,write,high,available,Pinned public structured command
+dev event update,dev,mcp,write,high,available,Pinned public structured command
 dev liteapp update,dev,mcp,write,medium,available,Pinned public structured command
+dev event validate,dev,mcp,read,low,available,Pinned public structured command
 dev app version check-approval,dev,mcp,read,low,available,Pinned public structured command
 devapp +create,devapp,mcp,write,medium,available,Pinned public structured command
 devapp +credentials-get,devapp,local_workflow,read,medium,available,"Credential, delegated authorization, dynamic executor or local Agent channel lifecycle; use the documented local CLI workflow"
@@ -1130,6 +1146,7 @@ event consume,event,event_adapter,write,medium,available,Bounded NDJSON event ad
 event list,event,mcp,read,low,available,Pinned public structured command
 event +listen-im,event,event_adapter,write,medium,available,Bounded NDJSON event adapter with graceful shutdown and owned-subscription cleanup
 event schema,event,mcp,read,low,available,Pinned public structured command
+event send,event,mcp,write,medium,available,Enterprise application event delivery; requires configured application credentials and explicit intent
 event status,event,mcp,read,low,available,Pinned public structured command
 event stop,event,mcp,destructive,high,available,Pinned public structured command
 hrbrain talent-pool save,hrbrain,mcp,write,medium,available,Pinned public structured command
@@ -1346,6 +1363,8 @@ oa +pending,oa,mcp,read,low,available,Pinned public structured command
 oa +search-forms,oa,mcp,read,low,available,Pinned public structured command
 oa approval create-instance,oa,mcp,write,high,available,Pinned public structured command
 oa approval template update,oa,mcp,write,medium,available,Pinned public structured command
+outbound-call create,outbound-call,mcp,write,high,available,Pinned public structured command
+outbound-call detail,outbound-call,mcp,read,low,available,Pinned public structured command
 pat chmod,pat,local_workflow,write,high,available,"Credential, delegated authorization, dynamic executor or local Agent channel lifecycle; use the documented local CLI workflow"
 pat browser-policy,pat,local_workflow,write,medium,available,"Credential, delegated authorization, dynamic executor or local Agent channel lifecycle; use the documented local CLI workflow"
 pat +authorize,pat,unavailable,write,high,unavailable,Official fixed-version Schema marks this command unavailable or retired
@@ -1460,6 +1479,44 @@ sheet version list,sheet,mcp,read,low,available,Pinned public structured command
 sheet version revert,sheet,mcp,write,medium,available,Pinned public structured command
 sheet version save,sheet,mcp,write,low,available,Pinned public structured command
 sheet write-image,sheet,mcp,write,medium,available,Pinned public structured command
+sport competition audit,sport,mcp,write,medium,available,Pinned public structured command
+sport stats participants-daily,sport,mcp,read,low,available,Pinned public structured command
+sport competition my-can-join-count,sport,mcp,read,low,available,Pinned public structured command
+sport competition my-participated-count,sport,mcp,read,low,available,Pinned public structured command
+sport stats reached,sport,mcp,read,low,available,Pinned public structured command
+sport stats participants,sport,mcp,read,low,available,Pinned public structured command
+sport competition create,sport,mcp,write,medium,available,Pinned public structured command
+sport competition delete,sport,mcp,destructive,high,available,Pinned public structured command
+sport competition activity-detail,sport,mcp,read,low,available,Pinned public structured command
+sport competition config,sport,mcp,read,low,available,Pinned public structured command
+sport competition export-task,sport,mcp,read,low,available,Pinned public structured command
+sport competition rank-top,sport,mcp,read,low,available,Pinned public structured command
+sport competition rule-detail,sport,mcp,read,low,available,Pinned public structured command
+sport competition current-instance,sport,mcp,read,low,available,Pinned public structured command
+sport step dept-infos,sport,mcp,read,low,available,Pinned public structured command
+sport step emp-info,sport,mcp,read,low,available,Pinned public structured command
+sport step emp-infos,sport,mcp,read,low,available,Pinned public structured command
+sport competition next-instance,sport,mcp,read,low,available,Pinned public structured command
+sport step org-info,sport,mcp,read,low,available,Pinned public structured command
+sport org status,sport,mcp,read,low,available,Pinned public structured command
+sport step org-total,sport,mcp,read,low,available,Pinned public structured command
+sport competition my-achievement,sport,mcp,read,low,available,Pinned public structured command
+sport stats signup,sport,mcp,read,low,available,Pinned public structured command
+sport org admin,sport,mcp,read,low,available,Pinned public structured command
+sport competition list,sport,mcp,read,low,available,Pinned public structured command
+sport competition instances,sport,mcp,read,low,available,Pinned public structured command
+sport competition ranking,sport,mcp,read,low,available,Pinned public structured command
+sport stats trend,sport,mcp,read,low,available,Pinned public structured command
+sport step dept-ranking,sport,mcp,read,low,available,Pinned public structured command
+sport step dept-emp-ranking,sport,mcp,read,low,available,Pinned public structured command
+sport step emp-ranking,sport,mcp,read,low,available,Pinned public structured command
+sport competition my-list,sport,mcp,read,low,available,Pinned public structured command
+sport competition my-participated,sport,mcp,read,low,available,Pinned public structured command
+sport competition announce,sport,mcp,write,medium,available,Pinned public structured command
+sport competition invite,sport,mcp,write,medium,available,Pinned public structured command
+sport competition export,sport,mcp,write,medium,available,Pinned public structured command
+sport step export,sport,mcp,write,medium,available,Pinned public structured command
+sport competition update,sport,mcp,write,medium,available,Pinned public structured command
 todo task add-executor,todo,mcp,write,medium,available,Pinned public structured command
 todo task add-participant,todo,mcp,write,medium,available,Pinned public structured command
 todo task add-attachment,todo,mcp,write,medium,available,Pinned public structured command
@@ -1504,6 +1561,7 @@ todo tag add,todo,mcp,write,medium,available,Pinned public structured command
 todo task done,todo,mcp,write,medium,available,Pinned public structured command
 todo tag update,todo,mcp,write,medium,available,Pinned public structured command
 todo task update,todo,mcp,write,medium,available,Pinned public structured command
+voip minutes auto-start,voip,mcp,write,medium,available,Pinned public structured command
 whiteboard template personal create,whiteboard,mcp,write,medium,available,Pinned public structured command
 whiteboard template public create,whiteboard,mcp,write,medium,available,Pinned public structured command
 whiteboard template team create,whiteboard,mcp,write,medium,available,Pinned public structured command
@@ -1518,6 +1576,7 @@ whiteboard render,whiteboard,mcp,write,medium,available,Pinned public structured
 whiteboard template personal save,whiteboard,mcp,write,medium,available,Pinned public structured command
 whiteboard template team save,whiteboard,mcp,write,medium,available,Pinned public structured command
 whiteboard +diff,whiteboard,mcp,read,low,available,Pinned public structured command
+whiteboard +insert-image,whiteboard,mcp,write,high,available,Pinned public structured command
 whiteboard +query,whiteboard,mcp,read,low,available,Pinned public structured command
 whiteboard +update,whiteboard,mcp,write,high,available,Pinned public structured command
 whiteboard update,whiteboard,mcp,write,high,available,Pinned public structured command
