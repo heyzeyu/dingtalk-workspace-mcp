@@ -406,7 +406,7 @@ for (const completeLogin of [true, false]) test(completeLogin ? "MCP authorizati
     const fake = path.join(root, "dws");
     await writeFile(fake, `#!/usr/bin/env node\nimport fs from 'node:fs';\nconst root=process.env.DWS_CONFIG_DIR;const args=process.argv.slice(2);\nif(args.includes('--version')){console.log('dws version v1.0.70 (fixture)');}\nelse if(args[0]==='auth'&&args[1]==='status'){console.log(JSON.stringify(fs.existsSync(root+'/approved')?{authenticated:true,corp_id:'dingFixture',user_id:'fixtureUser'}:{authenticated:false}));}\nelse if(args[0]==='auth'&&args[1]==='login'){setTimeout(()=>process.exit(2),5000).unref();fs.writeFileSync(root+'/login-pid',String(process.pid));process.stderr.write(${JSON.stringify(pendingPrompt)});const poll=setInterval(()=>{if(fs.existsSync(root+'/approved')){clearInterval(poll);console.log(JSON.stringify({success:true,token_valid:true,corp_id:'dingFixture',user_id:'fixtureUser'}));}},20);}\nelse{process.exit(1);}\n`); await chmod(fake, 0o755);
     process.env.DWS_CLI_PATH = fake; process.env.DWS_CONFIG_DIR = root; process.env.PATH = bin + path.delimiter + previous.PATH;
-    client = new McpClient(); assert.equal((await client.initialize()).serverInfo.version, "0.5.0");
+    client = new McpClient(); assert.equal((await client.initialize()).serverInfo.version, "0.6.0");
     assert.equal((await client.request("tools/list")).tools.length, 20);
     const started = await client.call("connect_dingtalk"); assert.equal(started.status, "awaiting_authorization");
     const pid = Number(await readFile(path.join(root, "login-pid"), "utf8")); process.kill(pid, 0);

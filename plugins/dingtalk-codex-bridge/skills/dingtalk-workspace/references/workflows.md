@@ -5,7 +5,7 @@
 | 需求 | product | 常见流程 |
 |---|---|---|
 | 原生在线 Excel | sheet | dingtalk-sheets Skill，检查资源类型、选择真实 sheetId、有界读取、编辑并回读 |
-| AI 多维表 | aitable | 查 Base → table → 字段/记录/视图；先描述 leaf，保留 fieldId/recordId |
+| AI 多维表 | aitable | 查 Base → table → 字段/记录/视图；不确定时查原生 Schema，保留 fieldId/recordId |
 | 文档、知识库、钉盘 | doc / wiki / drive | 列目录/搜索 → 查看节点类型与权限 → 读取 → 修改或创建 → 回读 |
 | Markdown、HTML、脑图、白板 | markdown / html / mind / whiteboard | 按文档类型选择产品，确认节点与内容格式后操作 |
 | 自己的待办 | todo | list/get → create/update → get；明确 executor，不能顺带给他人派任务 |
@@ -18,7 +18,7 @@
 | 审计、授权、Agent 通道 | audit / pat / dingtalk-tag | 审计查询可读；凭据、行为授权及持久通道依目录走本机流程 |
 | 已发布 MCP、事件 | mcp / event | 发现服务/工具或 EventKey，然后使用专用适配器 |
 
-每种产品都有 discover/describe 入口；此表中的流程不代表所有命令都在当前账号有权限。列表返回应检查是否存在下一页，工具不自动承诺遍历全部资源。
+已知普通查询直接用固定的官方 CLI，找不到命令时再用 discover/describe 入口；此表中的流程不代表所有命令都在当前账号有权限。列表返回应检查是否存在下一页，工具不自动承诺遍历全部资源。
 
 ## 最小调用示例
 

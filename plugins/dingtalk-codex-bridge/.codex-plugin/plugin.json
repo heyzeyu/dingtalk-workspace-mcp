@@ -1,7 +1,7 @@
 {
   "name": "dingtalk-codex-bridge",
-  "version": "0.5.0",
-  "description": "钉钉 Workspace 全业务 MCP：按产品发现、查询和调用官方 CLI，保留在线表格兼容工具。",
+  "version": "0.6.0",
+  "description": "用官方 DWS 和钉钉技能查询，MCP 处理登录、在线表格、文件与写入。",
   "author": {
     "name": "DingTalk Bridge Contributors"
   },
@@ -9,14 +9,16 @@
     "dingtalk",
     "sheets",
     "excel",
-    "mcp"
+    "mcp",
+    "cli",
+    "skills"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "钉钉 Workspace MCP",
-    "shortDescription": "文档、表格、待办、日历、消息、审批等全业务入口。",
-    "longDescription": "基于固定钉钉官方 DWS v1.0.70，索引 37 个产品域及本机命令，提供结构化读写、受控事件流、Raw OpenAPI、已发布 MCP 调用和本机维护指引。区分接入、官方不可用、编译验证与真实验收。",
+    "displayName": "钉钉 Workspace",
+    "shortDescription": "用官方 DWS 和钉钉技能查询，MCP 处理登录、在线表格、文件与写入。",
+    "longDescription": "使用固定版本 DWS 和 16 个官方技能。普通读取直接调用 CLI，MCP 处理组织登录、原生电子表格、文件、写入和受控开放接口。",
     "developerName": "DingTalk Bridge Contributors",
     "category": "Productivity",
     "capabilities": [
@@ -25,7 +27,7 @@
     ],
     "defaultPrompt": [
       "连接钉钉，帮我完成首次授权。",
-      "按业务域查看钉钉 CLI 的完整 MCP 能力。",
+      "查询我今天的钉钉日程。",
       "读取钉钉文档或表格并完成我指定的修改。",
       "创建一个只分配给我的待办并回读确认。"
     ],

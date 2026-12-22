@@ -1,6 +1,6 @@
 import { BridgeError, DWS_VERSION, createRunner, redact } from "./cli.mjs";
 import { createOperations, OPERATION_TOOL_DEFINITIONS } from "./operations.mjs";
-import { createWorkspace, WORKSPACE_TOOL_DEFINITIONS } from "./workspace.mjs";
+import { createWorkspace, WORKSPACE_TOOL_DEFINITIONS, validateProfile } from "./workspace.mjs";
 import { createAdapters, ADAPTER_TOOL_DEFINITIONS } from "./adapters.mjs";
 import { createConnection, CONNECTION_TOOL_DEFINITIONS } from "./connection.mjs";
 
@@ -39,10 +39,7 @@ export function validateId(value, label = "ID") {
   if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$/u.test(value)) bad(`${label} must be a stable ID from a real result.`);
   return value;
 }
-export function validateProfile(value) {
-  if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,256}:[A-Za-z0-9_-]{1,256}$/u.test(value)) bad("profile must be one exact corpId:userId, not an organization name or multiple profiles.");
-  return value;
-}
+export { validateProfile };
 export function validateUrl(value) {
   if (typeof value !== "string" || value.length > 4096 || /[\x00-\x20\x7f]/u.test(value)) bad("url must be an absolute HTTPS DingTalk document URL without whitespace.");
   let parsed;

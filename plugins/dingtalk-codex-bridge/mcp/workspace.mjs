@@ -8,17 +8,22 @@ import { filePolicy, requiredDestinations, assertSafeOptions, assertNoImplicitMe
 export const WORKSPACE_CATALOG = JSON.parse(readFileSync(new URL("./workspace-catalog.json", import.meta.url), "utf8"));
 const commands = new Map(WORKSPACE_CATALOG.commands.map(item => [item.command, item]));
 const prop = description => ({ type: "string", description });
-const callFields = { command: prop("Exact command without dws, returned by discover/describe. Never a shell command."), profile: prop("Explicit corpId:userId for one account."), parameters: { type: "object", description: "Native local flags with typed values; JSON fields may be objects/arrays. Global identity/debug flags are not accepted." }, positionals: { type: "array", items: { type: "string" }, description: "Positional identifiers only when declared in native Usage." }, secret_refs: { type: "object", additionalProperties: { type: "string" }, description: "Credential flag -> configured DINGTALK_BRIDGE_SECRET_* environment variable name. Never put actual credentials in parameters." }, stdin: { type: "string", description: "Explicit bounded stdin content when the native command supports it." } };
+const callFields = { command: prop("Exact native path without dws or flags. Use discovery only when the command is unknown."), profile: prop("Explicit corpId:userId for one account."), parameters: { type: "object", description: "Native local flags with typed values; JSON fields may be objects/arrays. Global identity/debug flags are not accepted." }, positionals: { type: "array", items: { type: "string" }, description: "Positional identifiers only when declared in native Usage." }, secret_refs: { type: "object", additionalProperties: { type: "string" }, description: "Credential flag -> configured DINGTALK_BRIDGE_SECRET_* environment variable name. Never put actual credentials in parameters." }, stdin: { type: "string", description: "Explicit bounded stdin content when the native command supports it." } };
 const input = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
+const detail = { type: "string", enum: ["compact", "full"], description: "Use full for all products or detailed native flag metadata." };
 const readHints = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 export const WORKSPACE_TOOL_DEFINITIONS = [
-  { name: "discover_dingtalk_commands", title: "Browse DingTalk Workspace capabilities", description: "Browse the complete pinned CLI catalogue by product, keyword or integration mode. Returns paged entries and exact counts, including unavailable and local-workflow commands.", inputSchema: input({ product: prop("Product ID, e.g. doc, todo, calendar, chat, mail, aitable."), query: prop("Case-insensitive text search."), mode: prop("mcp, event_adapter, utility_adapter, raw_adapter, published_adapter, local_workflow, unavailable or contract_drift."), offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 100 } }), annotations: readHints },
-  { name: "describe_dingtalk_command", title: "Inspect an exact DingTalk command", description: "Read one pinned command's parameters, actual Cobra flag kinds, positional Usage, effects, integration status and local workflow. No remote request.", inputSchema: input({ command: callFields.command }, ["command"]), annotations: readHints },
+  { name: "discover_dingtalk_commands", title: "Browse DingTalk Workspace capabilities", description: "Browse the complete pinned CLI catalogue by product, keyword or integration mode. Compact matches and counts by default. detail=full adds the product directory.", inputSchema: input({ detail, product: prop("Product ID, e.g. doc, todo, calendar, chat, mail, aitable."), query: prop("Case-insensitive text search."), mode: prop("mcp, event_adapter, utility_adapter, raw_adapter, published_adapter, local_workflow, unavailable or contract_drift."), offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 100 } }), annotations: readHints },
+  { name: "describe_dingtalk_command", title: "Inspect an exact DingTalk command", description: "Inspect native parameters, Usage and impact. detail=compact omits internal flag and file metadata. No remote request.", inputSchema: input({ command: callFields.command, detail }, ["command"]), annotations: readHints },
   { name: "read_dingtalk_command", title: "Run a structured DingTalk query", description: "Run a catalogued public read command with one explicit account. Supports typed native parameters, bounded local files, JSON, NDJSON and documented text outputs. Does not execute unavailable, credential or local lifecycle commands.", inputSchema: input(callFields, ["command", "profile"]), annotations: readHints },
   { name: "write_dingtalk_command", title: "Run an authorized DingTalk mutation", description: "Run a catalogued business mutation. Messages, calls, approval changes and application events require explicit intent. dry_run is a local-only preview. Read back actual writes; never blindly retry unknown outcomes.", inputSchema: input({ ...callFields, profile: prop("Explicit corpId:userId. Required except for event send, which uses the server's configured enterprise app."), dry_run: { type: "boolean", default: false }, confirmed: { type: "boolean", default: false, description: "Reuse existing user authorization for the exact action when confirmation is required." } }, ["command"]), annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true } }
 ];
 const plain = value => value && typeof value === "object" && !Array.isArray(value);
 function bad(message) { throw new BridgeError("INVALID_ARGUMENT", message); }
+export function validateProfile(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,256}:[A-Za-z0-9_-]{1,256}$/u.test(value)) bad("profile must be one exact corpId:userId, not an organization name or multiple profiles.");
+  return value;
+}
 const forbidden = new Set(["profile", "client-id", "client-secret", "robot-client-secret", "debug", "verbose", "mock", "jq", "yes", "dry-run"]);
 const endpoints = new Set(["base-url", "mcp-url", "pre-url", "personal-event-base-url", "stream-ticket-url", "disable-ssl-verify", "proxy", "no-proxy", "ca-bundle"]);
 const secretFlags = new Set(["password", "token", "webhook-token"]);
@@ -168,10 +173,19 @@ export function createWorkspace({ runner, sheetCall, validateProfile, validateId
       if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 100) bad("Invalid catalogue pagination.");
       const query = args.query?.toLowerCase();
       const matches = WORKSPACE_CATALOG.commands.filter(item => (!args.product || item.product === args.product) && (!args.mode || item.mode === args.mode) && (!query || (item.command + " " + item.description).toLowerCase().includes(query)));
-      return { summary: WORKSPACE_CATALOG.summary, total: matches.length, offset, has_more: offset + limit < matches.length, commands: matches.slice(offset, offset + limit).map(({ command, product, mode, effect, risk, confirmation, reason }) => ({ command, product, mode, effect, risk, confirmation, reason })) };
+      const { products, ...counts } = WORKSPACE_CATALOG.summary;
+      const summary = args.detail === "full" ? WORKSPACE_CATALOG.summary :
+        { version: counts.version, command_count: counts.command_count, product_count: products.length };
+      return { summary, total: matches.length, offset, has_more: offset + limit < matches.length, commands: matches.slice(offset, offset + limit).map(({ command, product, mode, effect, risk, confirmation, reason }) => ({ command, product, mode, effect, risk, confirmation, reason })) };
     }
     const item = commands.get(args.command);
     if (!item) bad("Unknown pinned command. Discover the exact command first.");
+    if (name === "describe_dingtalk_command" && args.detail === "compact") {
+      const { command, mode, effect, risk, confirmation, availability, parameters, usage, reason } = item;
+      return { command, mode, effect, risk, confirmation, availability, parameters, usage,
+        profile_required: command !== "event send" && mode === "mcp",
+        ...(mode === "mcp" ? {} : { reason }), bridge_required_destinations: requiredDestinations(item) };
+    }
     if (name === "describe_dingtalk_command") return { version: WORKSPACE_CATALOG.summary.version, ...item, ...(item.command === "event send" ? { auth_model: "enterprise_application", profile_required: false } : {}), files_directory: files.root, bridge_required_destinations: requiredDestinations(item), local_io_policy: "Explicit checked new outputs; no overwrite flags; JSON-file, checkpoint and media inputs stay in the allowed root. Inline Markdown images require an existing mediaid: reference.", user_intent_required: /^(?:(?:chat|ding|mail|oa|outbound-call) |event send$)/u.test(item.command) ? "messages, calls, events, notifications and approval changes require explicit intent" : undefined };
     if (item.mode === "utility_adapter" && name === "read_dingtalk_command") {
       const parameters = { ...(args.parameters || {}) };

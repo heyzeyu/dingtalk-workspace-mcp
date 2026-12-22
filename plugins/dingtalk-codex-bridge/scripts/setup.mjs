@@ -73,6 +73,10 @@ export async function installCli({ archive, env = process.env, signal, execute =
 
 async function main() {
   const [command, ...args] = process.argv.slice(2);
+  if (command === "cli" && args.length) {
+    const { read } = await import("./read.mjs");
+    return read(args);
+  }
   if (command === "install-cli") {
     if (args.length && !(args.length === 2 && args[0] === "--archive")) throw new Error("Usage: setup.mjs install-cli [--archive /path/to/official-archive]");
     console.log(JSON.stringify(await installCli({ archive: args[1] }), null, 2));
@@ -96,7 +100,7 @@ async function main() {
     child.on("exit", code => { process.exitCode = code ?? 1; });
     return;
   }
-  console.log("Usage: node scripts/setup.mjs install-cli [--archive PATH] | status | login [--device|--browser]");
+  console.log("Usage: node scripts/setup.mjs install-cli [--archive PATH] | status | login [--device|--browser] | cli <read command or help>");
   if (command) process.exitCode = 2;
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(error => { console.error(JSON.stringify({ error: error.code || "SETUP_FAILED", message: error instanceof BridgeError ? error.message : "Setup failed; check arguments and filesystem permissions." })); process.exitCode = 1; });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(error => { console.error(JSON.stringify({ error: error.code || "SETUP_FAILED", message: error instanceof BridgeError || error.code === "MCP_REQUIRED" ? error.message : "Setup failed; check arguments and filesystem permissions.", ...(error instanceof BridgeError && error.details ? { details: redact(error.details) } : {}) })); process.exitCode = 1; });

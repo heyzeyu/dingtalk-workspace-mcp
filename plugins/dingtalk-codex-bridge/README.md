@@ -1,4 +1,25 @@
-# 钉钉 Workspace Codex MCP 0.5.0
+# 钉钉 Workspace 0.6.0
+
+## 0.6.0 变更
+
+随插件提供 DWS 1.0.70 内嵌的 16 个官方技能，以及两个插件专用技能。普通查询直接用固定的 DWS CLI。保留 20 个 MCP 工具，用于登录、文件、写入、原生在线表格、事件、开放平台和兼容读取。
+
+### 在插件目录使用 CLI
+
+```sh
+node scripts/setup.mjs cli schema --cli-path "doc read" --compact
+node scripts/setup.mjs cli doc +search --query "周报" --profile "$PROFILE"
+node scripts/setup.mjs cli doc read --node "$DOC_ID" --profile "$PROFILE"
+node scripts/setup.mjs cli calendar book list --profile "$PROFILE"
+```
+
+`PROFILE` 是用户选定的单个 `corpId:userId`。从 `list_dingtalk_profiles` 获取。使用原生长参数，业务读取默认返回 JSON。查询全部本人日程时按官方日历技能逐本查询，再合并去重。原生在线表格继续通过专用 MCP 工具确认类型、范围和完整性。
+
+脚本与 MCP 共用固定版本和官方登录状态。CLI 入口直接运行官方二进制，复用已有目录校验命令类型和参数范围，不需要启动 MCP 服务或执行 discover/describe。它只接收命令路径、长选项及其值，阻止通用写入、原始接口、敏感参数和文件读写。用管道处理查询结果时仍需检查分页和截断。
+
+当脚本返回 `MCP_REQUIRED`，按原目标和身份使用相应 MCP 工具。此提示不授予任何操作权限。遇到身份或权限错误先检查授权。写入结果未知先查任务或回读目标。官方文档中的写入示例和业务脚本只用于理解参数。安装和升级都无需全局安装另一份 CLI。
+
+## 历史版本
 
 0.5.0 升级至官方稳定版 v1.0.70，接入企业事件、网络诊断、AI 外呼、钉钉运动、A2UI 图表、白板插图及新版业务参数。
 
@@ -12,7 +33,7 @@
 
 基于官方 [DingTalk Workspace CLI](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli) 的非官方适配插件，固定依赖 **DWS 1.0.70**。
 
-## 接入范围
+## MCP 兼容范围
 
 索引 37 个产品域和本机命令，共 1,655 条。1,557 条业务命令可通过结构化 MCP 路由调用；事件流、Raw OpenAPI、已发布 MCP 和诊断单独适配。54 条登录、凭据、配置、持久 Agent 命令提供本机流程指引；33 条官方已撤下或占位命令不可执行。
 
@@ -39,7 +60,7 @@
 | describe_dingtalk_sheet_operation | 发现 99 项 Sheet 操作及参数 |
 | read_dingtalk_sheet_operation / write_dingtalk_sheet_operation | 保留原版 Sheet 读写接口 |
 
-MCP 服务名 `dingtalk_sheets` 为兼容保留。无需注册 1,500 多个工具：先发现和描述需要的命令，再用统一路由调用，避免占满模型上下文。
+MCP 服务名 `dingtalk_sheets` 为兼容保留。查询入口不强制先发现再描述。需要检索时 `discover_dingtalk_commands` 默认仅返回匹配项和计数，加 `detail=full` 可取全部产品摘要。`describe_dingtalk_command` 默认保留旧版完整结果，加 `detail=compact` 仅取主要参数、影响与用法。
 
 ## 安装与升级
 
@@ -54,7 +75,7 @@ codex plugin add dingtalk-codex-bridge@dingtalk-local
 
 升级已有来源时替换保留的源码目录，再执行 plugin add。若解压到新目录且同名 marketplace 仍指向旧目录，先将本地来源指向新目录。确认安装版本 0.5.0，新开聊天加载；必要时重启 Codex。
 
-CLI 保存在 `~/.local/share/dingtalk-codex-bridge/dws/1.0.70/<platform>-<arch>/dws`（Windows 为 dws.exe）。下载按固定官方 SHA-256 校验，运行检查版本并禁用自动更新检查，不覆盖全局 CLI，也不安装上游其他 Skills。
+CLI 保存在 `~/.local/share/dingtalk-codex-bridge/dws/1.0.70/<platform>-<arch>/dws`（Windows 为 dws.exe）。下载按固定官方 SHA-256 校验，运行检查版本并禁用自动更新检查，不覆盖全局 CLI，16 个上游技能只随插件分发，不写全局技能目录。
 
 一般无需先运行安装命令，首次聊天连接会自动准备依赖。需要手动准备时运行 `node plugins/dingtalk-codex-bridge/scripts/setup.mjs install-cli`。离线安装同版本官方发行包：
 
@@ -104,7 +125,7 @@ node plugins/dingtalk-codex-bridge/scripts/setup.mjs login --browser
 
 ## 使用流程
 
-先 discover 找业务命令，再 describe 查看精确 leaf。用户身份调用显式传 `profile=CORP_ID:USER_ID`。parameters 使用原生 flag 名，JSON 字段可直接传对象或数组。位置参数以 Usage 为准。
+已知 MCP 命令可直接调用。不熟悉参数时用 describe，未知路径用 discover。用户身份调用显式传 `profile=CORP_ID:USER_ID`。parameters 使用原生 flag 名，JSON 字段可直接传对象或数组。位置参数以 Usage 为准。
 
 - 企业事件发送使用 `write_dingtalk_command` 的 `event send`，由本机服务器环境提供成对的企业应用凭据。参数需要已发布的事件键、Schema 版本、事件 ID、接收人和业务 JSON。预览可用 `dry_run=true`，实际发送需要明确授权。按照事件 ID 核对投递结果。
 - `config network show` 和 `config network explain` 可通过读取工具查看生效配置或计算目标路由。设置与重置在本机 CLI 完成。代理覆盖范围见 [官方网络配置说明](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/v1.0.70/docs/network-proxy.md)。

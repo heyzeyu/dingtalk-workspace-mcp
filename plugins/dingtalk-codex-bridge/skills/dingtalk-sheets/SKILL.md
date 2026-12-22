@@ -5,7 +5,7 @@ description: 读写钉钉原生在线电子表格，包括创建表格、编辑�
 
 # 钉钉在线表格
 
-使用本插件的 `dingtalk_sheets` MCP 工具。0.5.0 固定官方 DWS 1.0.70 的 99 项 Sheet 操作；登录由官方 CLI 管理。AI 多维表和其他业务使用同插件的 dingtalk-workspace Skill。
+使用本插件的 `dingtalk_sheets` MCP 工具。0.6.0 固定官方 DWS 1.0.70 的 99 项 Sheet 操作；登录由官方 CLI 管理。AI 多维表走 dingtalk-aitable。原生表格保留 MCP 的类型判断、范围限制、完整性检查和写入校验。
 
 ## 写入和完整能力
 

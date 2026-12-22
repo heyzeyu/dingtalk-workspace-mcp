@@ -1,17 +1,35 @@
 ---
 name: dingtalk-workspace
-description: 通过本插件 MCP 操作钉钉文档、AI 多维表、待办、日历、钉盘、知识库、通讯录、听记、日志、审批、消息、邮件及其他官方 Workspace CLI 业务；发现完整命令、查看精确参数、执行有授权的读写并回读验证，也用于有界事件监听、Raw OpenAPI 与已发布 MCP 调用。原生在线电子表格优先使用 dingtalk-sheets。
+description: 钉钉插件的连接、组织账号、文件、写入、跨产品操作、事件及原始 API。普通查询使用对应 dingtalk-* 官方技能及固定的 DWS CLI，原生在线表格用 dingtalk-sheets。
 ---
 
-# 钉钉 Workspace MCP
+# 钉钉 Workspace
 
-使用本插件 `dingtalk_sheets` MCP 服务（名称为兼容旧版本保留）。固定官方 DWS 1.0.70；索引 37 个产品域和本机维护命令，共 1,655 条。目录接入及参数编译不证明每条命令已在当前组织实测。
+## 普通查询直接使用官方 DWS
 
-## 从目录选择工具
+命令与账号明确时直接执行。本文和 16 个官方技能共用 DWS 1.0.70。下方从插件根目录运行，也可用绝对脚本路径。插件根目录是本技能目录的上两级。将示例的 `$PROFILE` 换成已确认的单一 `corpId:userId`。不要使用全局 dws。
+
+```sh
+node scripts/setup.mjs cli calendar book list --profile "$PROFILE"
+node scripts/setup.mjs cli calendar event list --calendar-id "$CALENDAR_ID" --start "$START" --end "$END" --profile "$PROFILE"
+node scripts/setup.mjs cli doc +search --query "发布计划" --profile "$PROFILE"
+node scripts/setup.mjs cli doc read --node "$DOC_ID" --profile "$PROFILE"
+node scripts/setup.mjs cli chat +search-msg --query "上线" --profile "$PROFILE"
+node scripts/setup.mjs cli schema --cli-path "doc read" --compact
+node scripts/setup.mjs cli doc +fetch --help
+```
+
+- 查本人日程时按 dingtalk-calendar 的 SOP-1 取本人拥有的主日历和共享日历，逐本查同一时间窗并合并。仅查主日历时可用 `calendar +today`。\n- 官方技能按业务选用。在线文档用 `dingtalk-doc`，多维表用 `dingtalk-aitable`，在线电子表格用 `dingtalk-sheets`，审批、考勤、日志查 `dingtalk-misc` 的对应引用。跨域规则见 `dingtalk-shared`，认证和执行以本插件入口为准。
+- 业务参数放在命令路径后，使用长选项。默认输出 JSON，可通过本地管道筛选。参数不确定才查该命令的 `schema --cli-path` 或 `--help`，无需提前调用 MCP 发现和描述。检查 complete、hasMore、游标、失败项及截断。
+- 所有写入、上传下载、本地文件、事件、在线 Sheet、敏感操作、原始 API 和 `MCP_REQUIRED` 走 MCP。不要直接运行会调用外部服务的示例脚本、传 `--yes` 或改用系统 CLI。CLI 受沙箱限制时可以用原身份和目标走 MCP 只读兼容入口。业务权限不足时不换账号重试。
+
+## MCP 兼容与专用工具
+
+服务名保持 `dingtalk_sheets`。下列工具仅在相应场景使用。
 
 1. 桌面首次连接、缺 CLI 或未登录时，用 `connect_dingtalk` 自动准备固定 CLI 并保持官方设备授权。提示用户在本机浏览器扫码；每 2–5 秒用 `get_dingtalk_connection(session_id)` 等待 `ready`，然后继续原请求，不停在“请自行运行登录命令”。已有可读取的授权会复用；用户明确要求重新授权才用 `reauthorize=true`。登录缺失、CLI_MISSING 是连接问题，业务权限不足不能通过反复授权处理。也可用 `get_dingtalk_status` / `list_dingtalk_profiles` 识别已有账号，用户身份的业务请求显式传 `corpId:userId`。同一流程保持身份一致。身份已明确时直接复用，多个候选无法判断才澄清。登录快照不能代替目标资源的真实读取。
-2. 用 `discover_dingtalk_commands(product, query, limit, offset)` 按域/关键词分页寻找命令。AI 多维表用 `aitable`；原生在线电子表格用 dingtalk-sheets。只取任务需要的页，不把整个目录塞入上下文。
-3. 用 `describe_dingtalk_command(command)` 查看精确路径、参数、必填项、原生 Usage、类型、效果及接入模式。陌生命令必须先查 leaf，不能凭记忆造 flag 或资源 ID。
+2. 找不到命令时用 `discover_dingtalk_commands` 按域或关键词分页查询。默认精简返回，需要产品清单才传 `detail=full`。
+3. 参数或模式不清楚时用 `describe_dingtalk_command(command, detail="compact")`，需要完整原生 flag 或本机指引时用 `detail=full`。
 4. `mode=mcp` 的 `effect=read` 调用 `read_dingtalk_command`；其他效果调用 `write_dingtalk_command`。`parameters` 使用描述返回的原生 flag 名（无 `--`），值遵守类型。JSON 字段直接传对象/数组。原生 Usage 声明的位置参数放 `positionals`，不能混入 flag。
 5. 按对应 get/read/list 验证结果，准确区分请求被接受、后台执行中及实际完成。
 

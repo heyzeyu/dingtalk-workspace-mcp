@@ -7,7 +7,9 @@
 - Checksums: https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/releases/download/v1.0.70/checksums.txt
 - License: Apache-2.0; LICENSE and NOTICE retained in `THIRD_PARTY_LICENSES/` and copied alongside the downloaded executable.
 
-The MCP implementation and two focused Skills are independently authored under MIT. No broad upstream Skills or CLI binary are bundled. The installer fetches a fixed official release archive and verifies SHA-256 against constants in setup.mjs.
+The MCP implementation and two focused Skills are independently authored under MIT. Version 0.6.0 bundles the 16 multi-mode Skills embedded in the pinned DWS release. Run `python3 scripts/sync-skills.py /absolute/path/to/verified/dws` to reproduce them. The importer runs the official `skill setup` in a disposable home, checks the version, target and inventory, then copies the public reference trees into this plugin. No global Skills or CLI binaries are installed by the importer.
+
+The plugin adapts Skill headers, Node requirements, routing, native Sheet guidance, calendar coverage, retry guidance and one URL reference. The original example scripts are provided for reference. The DWS license and notices are retained in THIRD_PARTY_LICENSES, including the additional notices in the AI Card tree. The published CLI binary is not bundled. The installer fetches a fixed official release archive and verifies SHA-256 against constants in setup.mjs.
 
 Version 0.5.0 ships reduced runtime Schema and Help-derived metadata under the upstream Apache-2.0 terms. The CLI exposes 1,618 Schema commands across 37 products and 37 additional utility leaves. The root Schema catalog hash is `sha256:3fbbe153e2241a92c7250a41d7588c03e220a4e0b679296dc8f767f86cb8c005`. Static macOS ARM64 Help was collected for every Schema command. The two dev mcp tool long-help failures use the native -h fallback. All 5,945 parameters of available commands match actual native flags. Collection and compilation do not invoke business handlers.
 
@@ -21,7 +23,7 @@ Reproduction and exact coverage: package-level CLI-COVERAGE.md and VALIDATION.md
 - https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/v1.0.70/skills/multi/dingtalk-misc/references/sheet.md
 - https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/v1.0.70/skills/multi/dingtalk-shared/references/url-patterns.md
 
-Codex packaging follows https://developers.openai.com/plugins/build/plugins and the locally available codex plugin CLI. Historical validation documents describe their own versions; the current contract is 0.5.0.
+Codex packaging follows https://developers.openai.com/plugins/build/plugins and the locally available codex plugin CLI. Historical validation documents describe their own versions; the current plugin version is 0.6.0.
 
 ## Brand asset
 
