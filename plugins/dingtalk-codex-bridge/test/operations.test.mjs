@@ -11,7 +11,7 @@ const common = { url: "https://alidocs.dingtalk.com/i/nodes/testNode", profile: 
 const native = { result: { extension: "axls", nodeId: "testNode" }, success: true };
 function fixture(responses = [], env) {
   const calls = [];
-  const bridge = createBridge({ runtime: async () => ({ version: "1.0.70" }), run: async argv => { calls.push(argv); const value = responses.shift(); if (value instanceof Error) throw value; if (value === undefined) throw Error("Unexpected command"); return value; } }, { env });
+  const bridge = createBridge({ runtime: async () => ({ version: "1.0.74" }), run: async argv => { calls.push(argv); const value = responses.shift(); if (value instanceof Error) throw value; if (value === undefined) throw Error("Unexpected command"); return value; } }, { env });
   return { bridge, calls };
 }
 

@@ -42,7 +42,7 @@ def sync(binary):
         env.update(HOME=tmp, USERPROFILE=tmp, DWS_CONFIG_DIR=str(home/".dws"), DWS_NO_UPDATE_CHECK="1")
         def run(*args):
             return subprocess.check_output([binary, *args], cwd=tmp, env=env, text=True, timeout=60)
-        if "dws version v1.0.70 " not in run("--version"):
+        if "dws version v1.0.74 " not in run("--version"):
             raise SystemExit("Use the pinned DWS release")
         args = ["skill", "setup", "--mode", "multi", "--target", "codex"]
         if str(home/".agents"/"skills") not in run(*args, "--dry-run"):
@@ -72,5 +72,5 @@ def sync(binary):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("binary", type=Path, help="Verified DWS v1.0.70 executable")
+    parser.add_argument("binary", type=Path, help="Verified DWS v1.0.74 executable")
     sync(parser.parse_args().binary.resolve(strict=True))

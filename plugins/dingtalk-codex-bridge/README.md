@@ -1,8 +1,8 @@
-# 钉钉 Workspace 0.6.0
+# 钉钉 Workspace 0.6.1
 
-## 0.6.0 变更
+## 0.6.1 变更
 
-随插件提供 DWS 1.0.70 内嵌的 16 个官方技能，以及两个插件专用技能。普通查询直接用固定的 DWS CLI。保留 20 个 MCP 工具，用于登录、文件、写入、原生在线表格、事件、开放平台和兼容读取。
+随插件提供 DWS 1.0.74 内嵌的 16 个官方技能，以及两个插件专用技能。普通查询直接用固定的 DWS CLI。保留 20 个 MCP 工具，用于登录、文件、写入、原生在线表格、事件、开放平台和兼容读取。
 
 ### 在插件目录使用 CLI
 
@@ -31,11 +31,11 @@ node scripts/setup.mjs cli calendar book list --profile "$PROFILE"
 
 0.3.2 修复 macOS 运行时警告夹在原生错误 JSON 前时的解析，保留官方业务错误码，避免把权限不足误报为响应格式异常。
 
-基于官方 [DingTalk Workspace CLI](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli) 的非官方适配插件，固定依赖 **DWS 1.0.70**。
+基于官方 [DingTalk Workspace CLI](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli) 的非官方适配插件，固定依赖 **DWS 1.0.74**。
 
 ## MCP 兼容范围
 
-索引 37 个产品域和本机命令，共 1,655 条。1,557 条业务命令可通过结构化 MCP 路由调用；事件流、Raw OpenAPI、已发布 MCP 和诊断单独适配。54 条登录、凭据、配置、持久 Agent 命令提供本机流程指引；33 条官方已撤下或占位命令不可执行。
+索引 40 个产品域及本机工具，共 1,744 条命令。1,569 条业务命令通过结构化 MCP 路由调用。事件流、Raw OpenAPI、已发布 MCP 和诊断有各自的入口。131 条命令走本机流程，其中 75 条需先通过官方 CLI 核验账号功能权限。33 条为官方已撤下或占位命令。
 
 业务包括文档、在线电子表格、AI 多维表、钉盘、知识库、日历、待办、通讯录、聊天、邮件、DING、审批、日志、合同、考勤、人才、听记、脑图、白板、HTML/Markdown、开发平台、审计与事件等。各操作能否在实际组织执行仍取决于授权和业务条件。
 
@@ -73,9 +73,9 @@ codex plugin marketplace add /absolute/path/to/unpacked-directory
 codex plugin add dingtalk-codex-bridge@dingtalk-local
 ```
 
-升级已有来源时替换保留的源码目录，再执行 plugin add。若解压到新目录且同名 marketplace 仍指向旧目录，先将本地来源指向新目录。确认安装版本 0.5.0，新开聊天加载；必要时重启 Codex。
+升级已有来源时替换保留的源码目录，再执行 plugin add。若解压到新目录且同名 marketplace 仍指向旧目录，先将本地来源指向新目录。确认安装版本 0.6.1，新开聊天加载；必要时重启 Codex。
 
-CLI 保存在 `~/.local/share/dingtalk-codex-bridge/dws/1.0.70/<platform>-<arch>/dws`（Windows 为 dws.exe）。下载按固定官方 SHA-256 校验，运行检查版本并禁用自动更新检查，不覆盖全局 CLI，16 个上游技能只随插件分发，不写全局技能目录。
+CLI 保存在 `~/.local/share/dingtalk-codex-bridge/dws/1.0.74/<platform>-<arch>/dws`（Windows 为 dws.exe）。下载按固定官方 SHA-256 校验，运行检查版本并禁用自动更新检查，不覆盖全局 CLI，16 个上游技能只随插件分发，不写全局技能目录。
 
 一般无需先运行安装命令，首次聊天连接会自动准备依赖。需要手动准备时运行 `node plugins/dingtalk-codex-bridge/scripts/setup.mjs install-cli`。离线安装同版本官方发行包：
 
@@ -128,7 +128,7 @@ node plugins/dingtalk-codex-bridge/scripts/setup.mjs login --browser
 已知 MCP 命令可直接调用。不熟悉参数时用 describe，未知路径用 discover。用户身份调用显式传 `profile=CORP_ID:USER_ID`。parameters 使用原生 flag 名，JSON 字段可直接传对象或数组。位置参数以 Usage 为准。
 
 - 企业事件发送使用 `write_dingtalk_command` 的 `event send`，由本机服务器环境提供成对的企业应用凭据。参数需要已发布的事件键、Schema 版本、事件 ID、接收人和业务 JSON。预览可用 `dry_run=true`，实际发送需要明确授权。按照事件 ID 核对投递结果。
-- `config network show` 和 `config network explain` 可通过读取工具查看生效配置或计算目标路由。设置与重置在本机 CLI 完成。代理覆盖范围见 [官方网络配置说明](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/v1.0.70/docs/network-proxy.md)。
+- `config network show` 和 `config network explain` 可通过读取工具查看生效配置或计算目标路由。设置与重置在本机 CLI 完成。代理覆盖范围见 [官方网络配置说明](https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/v1.0.74/docs/network-proxy.md)。
 - AI 表格批量写入状态不明时，用原 `client-token` 查询 `aitable +record-write-result`。MCP 文件参数 `write-intent` 支持允许目录内的文件，DWS 默认恢复目录中的原文件可通过本机 CLI 使用。包含更新的批次按原记录 ID 分别回读。
 
 读取示例（ID 必须来自真实读取结果）：

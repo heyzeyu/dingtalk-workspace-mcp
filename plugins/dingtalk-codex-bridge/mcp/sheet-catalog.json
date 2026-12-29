@@ -1,6 +1,6 @@
 {
-  "version": "1.0.70",
-  "source": "official DWS v1.0.70 runtime schema; no network discovery",
+  "version": "1.0.74",
+  "source": "official DWS v1.0.74 runtime schema; no network discovery",
   "operations": [
     {
       "operation": "add-dimension",

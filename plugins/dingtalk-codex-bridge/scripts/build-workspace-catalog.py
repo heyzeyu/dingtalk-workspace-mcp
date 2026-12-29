@@ -14,13 +14,19 @@ for product in x['products']:
   command=t['cli_path'];contract=contracts[command]
   reason='Pinned public structured command';mode='mcp'
   confirmation=t['confirmation']
-  if t['availability']!='available':mode='unavailable';reason='Official fixed-version Schema marks this command unavailable or retired'
+  availability=t['availability']
+  if availability!='available':mode='unavailable';reason='Official fixed-version Schema marks this command unavailable or retired'
+  elif contract['help'].strip()=='当前账号无可见指令':
+   availability='account_gated';mode='local_workflow'
+   reason='The official CLI hides this command until the current account has access. Check availability in the official CLI.'
   elif command in {'config network show','config network explain'}:mode='utility_adapter';reason='Read-only native network configuration and offline route diagnostics'
   elif product['id']=='config':mode='local_workflow';reason='Local network and trust configuration; use the official CLI outside business tools'
   elif command=='event send':
    confirmation='user_required'
    reason='Enterprise application event delivery; requires configured application credentials and explicit intent'
   elif command=='mcp published invoke':mode='published_adapter';reason='Explicitly authorized published MCP invocation; native fresh Schema gate and exact service/tool identity'
+  elif command.startswith('dev runner ') or command in {'ec connector call','ec memory link'}:mode='local_workflow';reason='Local Agent lifecycle, dynamic connector execution or host memory configuration'
+  elif command in {'event +listen-meeting-invited','event +listen-yida'}:mode='local_workflow';reason='Native event stream outside the bounded MCP listener'
   elif product['id']=='pat' or command in local_paths or re.search(r'\bcredential(?:s)?\b|\bdev mcp auth\b',command) or command.startswith('dingtalk-tag channel '):mode='local_workflow';reason='Credential, delegated authorization, dynamic executor or local Agent channel lifecycle; use the documented local CLI workflow'
   elif command in ['event consume','event +listen-im']:mode='event_adapter';reason='Bounded NDJSON event adapter with graceful shutdown and owned-subscription cleanup'
   elif 'stdin' in t['parameters'] and 'channel' in command:mode='local_workflow';reason='Local channel protocol requires a persistent Agent process'
@@ -31,7 +37,11 @@ for product in x['products']:
    if line.strip()=='Usage:':in_usage=True;continue
    if in_usage and line and not line[0].isspace():break
    if in_usage and line.strip().startswith('dws '):usage.append(line.strip()[4:])
-  entries.append({'command':command,'product':product['id'],'description':t['description'],'effect':t['effect'],'risk':t['risk'],'confirmation':confirmation,'idempotency':t['idempotency'],'availability':t['availability'],'mode':mode,'reason':reason,'parameters':{k:{kk:vv for kk,vv in v.items() if kk in keep} for k,v in t['parameters'].items()},'native_flags':contract['flags'],'usage':usage,'source':'official-runtime-schema'})
+  parameters={k:{kk:vv for kk,vv in v.items() if kk in keep} for k,v in t['parameters'].items()}
+  if command=='event consume' and 'preflight-base-id' in parameters:
+   # Upstream inferred "required" from Help, but only AI table events need this.
+   parameters['preflight-base-id'].update(required=False,required_when='Listening to AI table object events')
+  entries.append({'command':command,'product':product['id'],'description':t['description'],'effect':t['effect'],'risk':t['risk'],'confirmation':confirmation,'idempotency':t['idempotency'],'availability':availability,'mode':mode,'reason':reason,'parameters':parameters,'native_flags':contract['flags'],'usage':usage,'source':'official-runtime-schema'})
 schema_paths={e['command'] for e in entries}
 for command,u in utilities.items():
  if u['children'] or command in schema_paths:continue

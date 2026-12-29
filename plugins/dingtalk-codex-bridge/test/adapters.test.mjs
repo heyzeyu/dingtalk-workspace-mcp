@@ -26,6 +26,10 @@ test("event previews are bounded, do not subscribe, and reject bus/file override
   await assert.rejects(adapters.call("listen_dingtalk_events", { profile: "dingFixture:userFixture", event_keys: ["user_calendar_event_changed"], seconds: 0 }));
   await assert.rejects(adapters.call("listen_dingtalk_events", { profile: "dingFixture:userFixture", event_keys: ["user_calendar_event_changed"], parameters: { foreground: true } }));
   await assert.rejects(adapters.call("listen_dingtalk_events", { profile: "dingFixture:userFixture", event_keys: ["user_calendar_event_changed"], parameters: { "include-voip-sdk-token": true } }), { code: "INVALID_ARGUMENT" });
+  const aiTable = { profile: "dingFixture:userFixture", event_keys: ["user_aitable_record_updated"], dry_run: true };
+  await assert.rejects(adapters.call("listen_dingtalk_events", aiTable), { code: "INVALID_ARGUMENT" });
+  const preview = await adapters.call("listen_dingtalk_events", { ...aiTable, parameters: { "preflight-base-id": "fixture" } });
+  assert.ok(preview.plan.includes("--preflight-base-id=fixture"));
 });
 test("event NDJSON is parsed and credentials are redacted without killing a shared bus", async () => {
   const signals = [];

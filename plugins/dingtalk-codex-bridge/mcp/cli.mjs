@@ -4,7 +4,7 @@ import { constants } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const DWS_VERSION = "1.0.70";
+export const DWS_VERSION = "1.0.74";
 export const CLI_TIMEOUT_MS = 40_000;
 export class BridgeError extends Error {
   constructor(code, message, details) {

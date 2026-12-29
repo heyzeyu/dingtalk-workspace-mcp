@@ -16,24 +16,34 @@ function harness(env = {}) {
   return { workspace, calls, sheets, runner };
 }
 
-test("all 1557 callable business paths compile against 6025 observed native flags", async () => {
+test("all 1569 callable business paths compile with the pinned native flags", async () => {
   const result = await verifyCatalog();
-  assert.equal(result.schema_commands, 1618); assert.equal(result.indexed_commands, 1655);
-  assert.equal(result.compiled, result.callable_business_commands); assert.equal(result.compiled, 1557);
-  assert.equal(result.checked_native_flags, 6025);
-  assert.equal(result.checked_available_native_flags, 5945);
+  assert.equal(result.schema_commands, 1707); assert.equal(result.indexed_commands, 1744);
+  assert.equal(result.compiled, result.callable_business_commands); assert.equal(result.compiled, 1569);
+  assert.equal(result.checked_native_flags, 6153);
+  assert.equal(result.checked_available_native_flags, 6073);
   assert.deepEqual(result.metadata_flag_drift, []); assert.deepEqual(result.compilation_failures, []); assert.equal(result.remote_calls, 0);
 });
 
 test("discovery paginates and preserves unavailable/local workflow distinctions", async () => {
   const { workspace, calls } = harness();
   const first = await workspace.call("discover_dingtalk_commands", { product: "chat", limit: 3 });
-  assert.equal(first.commands.length, 3); assert.equal(first.has_more, true); assert.equal(first.total, 243);
+  assert.equal(first.commands.length, 3); assert.equal(first.has_more, true); assert.equal(first.total, 246);
   const missing = await workspace.call("discover_dingtalk_commands", { mode: "unavailable", limit: 100 });
   assert.equal(missing.total, 33); assert.equal(calls.length, 0);
-  for (const command of ["auth reset", "dev app credentials get", "mcp url get", "pat chmod"]) {
+  for (const command of [
+    "auth reset", "dev app credentials get", "mcp url get", "pat chmod",
+    "dev runner connect", "ec connector call", "ec memory link",
+    "event +listen-meeting-invited", "event +listen-yida",
+  ]) {
     const detail = await workspace.call("describe_dingtalk_command", { command });
     assert.equal(detail.mode, "local_workflow");
+  }
+  for (const command of ["dev runner connect", "ec put-batch", "service-window tag create"]) {
+    const detail = await workspace.call("describe_dingtalk_command", { command });
+    assert.equal(detail.availability, "account_gated");
+    await assert.rejects(workspace.call("write_dingtalk_command", { command, profile, confirmed: true }),
+      { code: "SPECIALIZED_WORKFLOW_REQUIRED" });
   }
 });
 

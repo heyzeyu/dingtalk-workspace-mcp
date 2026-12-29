@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 """Collect static Schema and Help only. Never execute business handlers."""
-import argparse, concurrent.futures, json, os, re, subprocess
+import argparse, concurrent.futures, json, os, re, subprocess, tempfile
 from pathlib import Path
 
 p=argparse.ArgumentParser();p.add_argument('--cli',required=True);p.add_argument('--output',required=True);a=p.parse_args()
-out=Path(a.output);out.mkdir(parents=True,exist_ok=True);env=dict(os.environ,DWS_NO_UPDATE_CHECK='1')
+out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
+scratch = tempfile.TemporaryDirectory(prefix='.dws-contracts-', dir=out.resolve())
+cache = Path(scratch.name) / 'schema-cache'
+cache.mkdir()
+# The initial schema command warms the private cache used by all help subprocesses.
+env = dict(os.environ, HOME=scratch.name, USERPROFILE=scratch.name,
+           DWS_CONFIG_DIR=str(Path(scratch.name) / 'config'),
+           DWS_SCHEMA_CACHE_DIR=str(cache), DWS_NO_UPDATE_CHECK='1', DO_NOT_TRACK='1')
 with (out/'schemas-all.json').open('w') as f:subprocess.run([a.cli,'schema','--all','--format','json'],stdout=f,check=True,timeout=90,env=env)
 schema=json.loads((out/'schemas-all.json').read_text());tools=[t for p in schema['products'] for t in p['tools']]
 def help_for(command):

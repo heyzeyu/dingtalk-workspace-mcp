@@ -31,10 +31,12 @@ aitable advperm role-members-update,aitable,mcp,write,medium,available,Pinned pu
 aitable advperm role-query-user,aitable,mcp,read,low,available,Pinned public structured command
 aitable advperm role-update,aitable,mcp,write,medium,available,Pinned public structured command
 aitable app get,aitable,mcp,write,low,available,Pinned public structured command
+aitable app inspect,aitable,mcp,read,low,available,Pinned public structured command
 aitable app page create,aitable,mcp,write,medium,available,Pinned public structured command
 aitable app page delete,aitable,mcp,destructive,high,available,Pinned public structured command
 aitable app page get,aitable,mcp,read,low,available,Pinned public structured command
 aitable app page list,aitable,mcp,write,low,available,Pinned public structured command
+aitable app page list-readonly,aitable,mcp,read,low,available,Pinned public structured command
 aitable app page move,aitable,mcp,write,medium,available,Pinned public structured command
 aitable app page update,aitable,mcp,write,medium,available,Pinned public structured command
 aitable app update,aitable,mcp,write,medium,available,Pinned public structured command
@@ -43,6 +45,7 @@ aitable app widget delete,aitable,mcp,destructive,high,available,Pinned public s
 aitable app widget get,aitable,mcp,read,low,available,Pinned public structured command
 aitable app widget list,aitable,mcp,read,low,available,Pinned public structured command
 aitable app widget update,aitable,mcp,write,medium,available,Pinned public structured command
+aitable ask,aitable,mcp,read,low,available,Pinned public structured command
 aitable attachment remove,aitable,mcp,destructive,high,available,Pinned public structured command
 aitable attachment upload,aitable,mcp,write,medium,available,Pinned public structured command
 aitable base copy,aitable,mcp,write,medium,available,Pinned public structured command
@@ -459,6 +462,7 @@ chat group members add-bot,chat,mcp,write,medium,available,Pinned public structu
 chat toolbar add,chat,mcp,write,low,available,Pinned public structured command
 chat message add-text-emotion,chat,mcp,write,medium,available,Pinned public structured command
 chat group audit-join-validation,chat,mcp,write,medium,available,Pinned public structured command
+chat group batch-audit-join-validation,chat,mcp,write,medium,available,Pinned public structured command
 chat group user-settings query,chat,mcp,read,low,available,Pinned public structured command
 chat group user-settings set,chat,mcp,write,medium,available,Pinned public structured command
 chat crypto decrypt,chat,mcp,write,medium,available,Pinned public structured command
@@ -575,6 +579,7 @@ chat +category-remove-conversation,chat,mcp,write,medium,available,Pinned public
 chat +category-rename,chat,mcp,write,medium,available,Pinned public structured command
 chat +chat-add-bot,chat,mcp,write,medium,available,Pinned public structured command
 chat +chat-audit-join,chat,mcp,write,medium,available,Pinned public structured command
+chat +chat-batch-audit-join,chat,mcp,write,medium,available,Pinned public structured command
 chat +chat-bots,chat,mcp,read,low,available,Pinned public structured command
 chat +chat-create,chat,mcp,write,medium,available,Pinned public structured command
 chat +chat-dismiss,chat,mcp,destructive,high,available,Pinned public structured command
@@ -648,6 +653,7 @@ chat +messages-remove-emoji,chat,mcp,write,medium,available,Pinned public struct
 chat +messages-remove-text-emotion,chat,mcp,write,medium,available,Pinned public structured command
 chat +messages-reply,chat,mcp,write,medium,available,Pinned public structured command
 chat +messages-resource-download,chat,mcp,read,low,available,Pinned public structured command
+chat +messages-resource-folder,chat,mcp,read,low,available,Pinned public structured command
 chat +messages-resource-url,chat,mcp,read,low,available,Pinned public structured command
 chat +messages-send,chat,mcp,write,medium,available,Pinned public structured command
 chat +messages-send-by-bot,chat,mcp,write,medium,available,Pinned public structured command
@@ -693,6 +699,7 @@ chat message update-text-emotion,chat,mcp,write,low,available,Pinned public stru
 chat group update-alias,chat,mcp,write,low,available,Pinned public structured command
 chat group upgrade-to-external,chat,mcp,destructive,high,available,Pinned public structured command
 chat conversation-file upload,chat,mcp,write,medium,available,Pinned public structured command
+conference member list,conference,mcp,read,low,available,Pinned public structured command
 config network explain,config,utility_adapter,read,low,available,Read-only native network configuration and offline route diagnostics
 config network reset,config,local_workflow,write,medium,available,Local network and trust configuration; use the official CLI outside business tools
 config network set,config,local_workflow,write,medium,available,Local network and trust configuration; use the official CLI outside business tools
@@ -839,6 +846,7 @@ dev liteapp credential,dev,local_workflow,read,high,available,"Credential, deleg
 dev liteapp detail,dev,mcp,read,low,available,Pinned public structured command
 dev event lint,dev,mcp,read,low,available,Pinned public structured command
 dev app list,dev,mcp,read,low,available,Pinned public structured command
+dev app permission data-scope get,dev,mcp,read,low,available,Pinned public structured command
 dev app event list,dev,mcp,read,low,available,Pinned public structured command
 dev app member list,dev,mcp,read,low,available,Pinned public structured command
 dev app permission list,dev,mcp,read,low,available,Pinned public structured command
@@ -880,6 +888,10 @@ dev app robot result,dev,mcp,read,low,available,Pinned public structured command
 dev app member remove,dev,mcp,write,high,available,Pinned public structured command
 dev app permission remove,dev,mcp,write,high,available,Pinned public structured command
 dev event offline,dev,mcp,write,high,available,Pinned public structured command
+dev runner connect,dev,local_workflow,write,high,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+dev runner detect,dev,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+dev runner list,dev,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+dev runner unbind,dev,local_workflow,destructive,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
 dev doc search,dev,mcp,read,low,available,Pinned public structured command
 dev app scope set,dev,mcp,write,high,available,Pinned public structured command
 dev app robot config,dev,mcp,write,high,available,Pinned public structured command
@@ -1142,9 +1154,66 @@ drive permission transfer-owner,drive,mcp,write,high,available,Pinned public str
 drive star remove,drive,mcp,write,low,available,Pinned public structured command
 drive comment update,drive,mcp,write,low,available,Pinned public structured command
 drive upload,drive,mcp,write,medium,available,Pinned public structured command
+ec material admin-recall,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec search,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec connector call,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec connector ls,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec customer-graph-get,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec customer-graph-search,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec file capabilities,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec task status,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec task status-batch,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec task list,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec put,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec put-batch,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec find,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec task refresh-policy status,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec graph-expand,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec graph-search,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec grep,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec memory link,ec,local_workflow,write,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec item stat,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec item ls,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec item status,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec retry,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec item status-batch,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec material recall,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec recommendation save,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec spec read,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec spec ls,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec acl get,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec acl set,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec mkdir,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec rm,ec,local_workflow,destructive,high,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec stat,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec space upgrade,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec ls,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec acl grant,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec acl ls,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec acl revoke,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec acl update,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec space edit,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec add-resource,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec source log,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec source refresh,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec source ls,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec source rm,ec,local_workflow,destructive,high,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec source status,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec source validate,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec task refresh-policy update,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec wiki task status,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec wiki stat,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec wiki ls,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec write,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec read,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec wiki rebuild,ec,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec wiki rebuild-status,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+ec tree,ec,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
 event consume,event,event_adapter,write,medium,available,Bounded NDJSON event adapter with graceful shutdown and owned-subscription cleanup
 event list,event,mcp,read,low,available,Pinned public structured command
 event +listen-im,event,event_adapter,write,medium,available,Bounded NDJSON event adapter with graceful shutdown and owned-subscription cleanup
+event +listen-meeting-invited,event,local_workflow,write,medium,available,Native event stream outside the bounded MCP listener
+event +listen-yida,event,local_workflow,write,medium,available,Native event stream outside the bounded MCP listener
 event schema,event,mcp,read,low,available,Pinned public structured command
 event send,event,mcp,write,medium,available,Enterprise application event delivery; requires configured application credentials and explicit intent
 event status,event,mcp,read,low,available,Pinned public structured command
@@ -1369,17 +1438,37 @@ pat chmod,pat,local_workflow,write,high,available,"Credential, delegated authori
 pat browser-policy,pat,local_workflow,write,medium,available,"Credential, delegated authorization, dynamic executor or local Agent channel lifecycle; use the documented local CLI workflow"
 pat +authorize,pat,unavailable,write,high,unavailable,Official fixed-version Schema marks this command unavailable or retired
 pat +browser-policy,pat,local_workflow,write,medium,available,"Credential, delegated authorization, dynamic executor or local Agent channel lifecycle; use the documented local CLI workflow"
+report scheduled cancel,report,mcp,write,medium,available,Pinned public structured command
 report entry submit,report,mcp,write,medium,available,Pinned public structured command
 report template list,report,mcp,read,low,available,Pinned public structured command
 report inbox list,report,mcp,read,low,available,Pinned public structured command
 report entry get,report,mcp,read,low,available,Pinned public structured command
 report entry stats,report,mcp,read,low,available,Pinned public structured command
+report scheduled list,report,mcp,read,low,available,Pinned public structured command
 report outbox list,report,mcp,read,low,available,Pinned public structured command
 report template get,report,mcp,read,low,available,Pinned public structured command
 report +inbox-list,report,mcp,read,low,available,Pinned public structured command
 report +outbox-list,report,mcp,read,low,available,Pinned public structured command
 report +report-latest,report,mcp,read,low,available,Pinned public structured command
+report +scheduled-cancel,report,mcp,write,medium,available,Pinned public structured command
+report +scheduled-list,report,mcp,read,low,available,Pinned public structured command
 report +template-search,report,mcp,read,low,available,Pinned public structured command
+service-window tag create,service-window,local_workflow,write,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window tag delete,service-window,local_workflow,destructive,high,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window article metric-user-count,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window article stat,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window article resolve-doc,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window article comments,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window article metric-users,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window article list,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window my accounts,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window my articles,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window tag list,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window my messages,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window follower list,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window tag followers,service-window,local_workflow,read,low,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window tag add-users,service-window,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
+service-window tag remove-users,service-window,local_workflow,write,medium,account_gated,The official CLI hides this command until the current account has access. Check availability in the official CLI.
 sheet add-dimension,sheet,mcp,write,medium,available,Pinned public structured command
 sheet append,sheet,mcp,write,medium,available,Pinned public structured command
 sheet comment batch-query,sheet,mcp,read,low,available,Pinned public structured command

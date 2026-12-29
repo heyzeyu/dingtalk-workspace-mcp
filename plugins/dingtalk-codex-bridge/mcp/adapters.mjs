@@ -57,11 +57,14 @@ export function createAdapters({ runner, workspace, validateProfile, env = proce
     if (!command) bad("Unknown event adapter mode.");
     const parameters = args.parameters ?? {};
     if (!plain(parameters)) bad("parameters must be an object.");
-    const allowed = mode === "consume" ? ["user", "open-dingtalk-id", "group", "calendar-ids", "change-types", "role-types", "filter-json", "subscribe-id", "query", "event-types", "name"] : ["kind", "events", "chat-id", "chat-query", "user", "user-query", "open-dingtalk-id", "query"];
+    const allowed = mode === "consume" ? ["user", "open-dingtalk-id", "group", "calendar-ids", "change-types", "role-types", "filter-json", "subscribe-id", "query", "event-types", "name", "preflight-base-id"] : ["kind", "events", "chat-id", "chat-query", "user", "user-query", "open-dingtalk-id", "query"];
     if (Object.keys(parameters).some(k => !allowed.includes(k))) bad("This bounded adapter does not accept bus/endpoint/file-routing overrides.");
     const keys = args.event_keys ?? [];
     if (!Array.isArray(keys) || keys.length > 10 || keys.some(k => typeof k !== "string" || !/^[a-z][a-z0-9_]+$/u.test(k))) bad("Invalid EventKeys.");
     if (mode === "consume" && !keys.length && !parameters["subscribe-id"]) bad("Provide EventKeys from event list, or an explicitly selected subscription ID.");
+    const needsBase = mode === "consume" && keys.some(key => /^user_aitable_(?:record|field|view|table|dashboard)_(?:created|updated|deleted)$/u.test(key));
+    const base = parameters["preflight-base-id"];
+    if (needsBase && (typeof base !== "string" || !base.trim())) bad("AI table events require preflight-base-id.");
     const entry = workspace.commands.get(command);
     const prepared = await workspace.prepare(entry, { profile, parameters: { ...parameters, duration: `${seconds}s`, "max-events": max, ...(mode === "consume" ? { flatten: true } : {}) }, positionals: mode === "consume" ? keys : [] });
     const argv = [...prepared.argv, `--profile=${profile}`, "--format=ndjson"];

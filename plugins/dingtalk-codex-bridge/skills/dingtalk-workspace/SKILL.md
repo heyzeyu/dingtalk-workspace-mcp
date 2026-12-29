@@ -7,7 +7,7 @@ description: 钉钉插件的连接、组织账号、文件、写入、跨产品�
 
 ## 普通查询直接使用官方 DWS
 
-命令与账号明确时直接执行。本文和 16 个官方技能共用 DWS 1.0.70。下方从插件根目录运行，也可用绝对脚本路径。插件根目录是本技能目录的上两级。将示例的 `$PROFILE` 换成已确认的单一 `corpId:userId`。不要使用全局 dws。
+命令与账号明确时直接执行。本文和 16 个官方技能共用 DWS 1.0.74。下方从插件根目录运行，也可用绝对脚本路径。插件根目录是本技能目录的上两级。将示例的 `$PROFILE` 换成已确认的单一 `corpId:userId`。不要使用全局 dws。
 
 ```sh
 node scripts/setup.mjs cli calendar book list --profile "$PROFILE"

@@ -28,7 +28,7 @@ Report 查询优先使用下方严格 Shortcut；它们会校验响应、稳定 
 | 在线文档里的周报模板 | `dws doc` | 不要当成 Report 日志模板 |
 | 用户明确要求转发到聊天 | Report 提交后再按用户指定目标协作 | 不要把“提交日志”默认解释成发消息 |
 
-在明确的 Report 时间窗内返回空列表，表示该范围内没有可用结果。应如实报告并停止；除非用户明确要求扩大范围或跨产品搜索，否则不要自行探测其它产品或旧文件。
+在明确的 Report 时间窗内读完全部分页并返回空列表，表示该范围内没有可用结果。应如实报告并停止；除非用户明确要求扩大范围或跨产品搜索，否则不要自行探测其它产品或旧文件。
 
 ## Golden Routes
 
@@ -36,7 +36,7 @@ Report 查询优先使用下方严格 Shortcut；它们会校验响应、稳定 
 |---|---|---|
 | 列出收到的日志 | `dws report +inbox-list --start <ISO> --end <ISO> --cursor 0 --size 20 --format json` | 从返回的 `reports[]` 使用稳定 `reportId`；模板名筛选在当前返回页本地完成 |
 | 按发件人列出收到的日志 | 先 `dws aisearch person --query "<姓名>" --dimension name --format json`，再 `dws report +inbox-list --start <ISO> --end <ISO> --sender-user-ids <USER_ID> --cursor 0 --size 20 --format json` | 只过滤当前 profile 的收件箱；人员零命中或多候选时停止并消歧，禁止默认选择第一项或改查他人的发件箱 |
-| 列出自己发出的日志 | `dws report +outbox-list --start <ISO> --end <ISO> --template-name <NAME> --cursor 0 --size 20 --format json` | 创建/修改时间窗最多 20 天；模板明确时服务端过滤 |
+| 列出自己发出的日志 | `dws report +outbox-list --start <ISO> --end <ISO> --template-name <NAME> --cursor 0 --size 20 --format json` | 创建/修改范围最长 180 天，按 20 天自动分窗；模板明确时服务端过滤 |
 | 自己最近一篇日志详情 | `dws report +report-latest --format json` | 需要模板关键词时加 `--keyword <TEXT>` |
 | 搜索模板 | `dws report +template-search --query <TEXT> --format json` | 返回当前用户模板中的匹配项和稳定 `templateId` |
 | 完整列出可用模板 | `dws report template list --format json` | 只投影名称/ID再输出，避免大对象导致截断；“全部”必须有完整性证据 |
@@ -44,6 +44,9 @@ Report 查询优先使用下方严格 Shortcut；它们会校验响应、稳定 
 | 读取单篇正文 | `dws report entry get --report-id <REPORT_ID> --format json` | ID 必须来自本任务内同 profile 的列表或提交结果 |
 | 读取已读统计 | `dws report entry stats --report-id <REPORT_ID> --format json` | 不用标题代替 ID |
 | 提交一篇日志 | `dws report entry submit --template-id <TEMPLATE_ID> --contents - --to-user-ids <USER_ID[,USER_ID...]> --format json` | 先读取模板字段并解析至少一个明确收件人；`--to-user-ids` 必填，禁止空值或猜测 |
+| 创建定时日志 | `dws report entry submit --template-id <TEMPLATE_ID> --contents - --to-user-ids <USER_ID[,USER_ID...]> --scheduled-send-time <ISO> --format json` | 时间用带时区 ISO-8601；过远的计划时间会被服务端静默拒绝（返回空响应且不创建），此时命令以结构化错误失败而非成功；成功响应携带 reportId，需要查看待发送列表用 `+scheduled-list` |
+| 列出未发送的定时日志 | `dws report +scheduled-list --cursor 0 --size 20 --format json` | 返回 `reports[]` 含稳定 `reportId` 与 `scheduledSendTime` 毫秒时间戳 |
+| 取消未发送的定时日志 | `dws report +scheduled-cancel --report-id <REPORT_ID> --format json` | ID 必须来自 `+scheduled-list`；写操作需用户确认；`ALREADY_SENT` 表示已不在待发送状态，本次无变更 |
 
 对已经由本文件定位的命令，不要再执行 `help` 或 `shortcut list`。
 
@@ -57,10 +60,14 @@ Report 查询优先使用下方严格 Shortcut；它们会校验响应、稳定 
 | `dws report +inbox-list` | read | 列出我收到的日志 |
 | `dws report +outbox-list` | read | 列出我发出的日志 |
 | `dws report +report-latest` | read | 读取我最近提交的一篇日志详情 |
+| `dws report +scheduled-cancel` | write | 取消一条未发送的定时日志 |
+| `dws report +scheduled-list` | read | 列出我未发送的定时日志 |
 | `dws report +template-search` | read | 按名称搜索可用日志模板 |
 <!-- VISIBLE_SHORTCUTS_END -->
 
 ## 收件箱：范围、筛选与分页
+
+`dws report +inbox-list` 默认近 7 天，指定时间时同时给出起止值。收发箱均按 20 天分窗，从最近的窗口开始，超过 180 天返回参数错误。要取全部记录加 `--page-all`，指定页数用 `--page-all --page-limit 10`。检查 `complete`、`stopReason` 和 `warnings`。若窗口内还有下一页，游标只适用于当前窗口，换窗从 0 开始。中途失败时 `partialResult` 只代表已读范围。`+scheduled-list` 同样支持 `--page-all --page-limit 3`，仅查询未发送的定时日志。
 
 1. 把“最近 N 天”“今天”等自然语言按 `Asia/Shanghai` 转成带 `+08:00` 的 ISO-8601 起止时间。
 2. 按发件人筛选时，先用 `aisearch person` 在同一 profile 下解析稳定 `userId/staffId`，再把唯一 ID 传给 `--sender-user-ids`；零命中、多候选或身份不完整时停止并消歧，禁止选择第一项。
@@ -91,6 +98,13 @@ Report 查询优先使用下方严格 Shortcut；它们会校验响应、稳定 
 
 `contents` 必须是 JSON 数组，每项包含 `key`、`sort`、`content`、`contentType`、`type`，并与模板实际字段一致；编码后的 JSON 上限为 10MB，超出时精简内容或拆成多篇独立日志，不能把一次提交拆成多个片段。内容来自用户提供或可直接推导的事实；缺失业务内容时先向用户确认，不编造日报正文。
 
+## 定时日志
+
+- 创建：在 `entry submit` 上追加 `--scheduled-send-time <ISO>`（带时区 ISO-8601，如 `2026-10-21T09:00:00+08:00`），到点由服务端自动发送，收件人与 `contents` 链路不变。**过远的计划时间会被服务端静默拒绝**——服务端返回空响应且不创建记录，此时命令以结构化错误失败（不会以退出码 0 冒充成功），应先用 `+scheduled-list` 核对待发送列表，确认未创建后再换更近的计划时间重新提交；成功响应携带稳定 `reportId` 即已创建的可验证回执，需要复核时用 `+scheduled-list`。
+- 查询：`dws report +scheduled-list --cursor 0 --size 20 --format json` 只返回**未发送**的定时日志（`reportId` / `title` / `templateId` / `templateName` / `scheduledSendTime` 毫秒时间戳）；已发出的日志走 `+outbox-list`，不要混用。
+- 取消：`dws report +scheduled-cancel --report-id <REPORT_ID> --format json`；`reportId` 必须来自 `+scheduled-list`，写操作需用户确认。`cancelResult=CANCELLED` 表示本次已取消；`ALREADY_SENT` 表示该日志已不在待发送状态（已发出或已被取消），是合法终态不是失败，如实说明即可，不要当成错误重试。
+- 定时日志内容**不支持修改**：需要改内容或改时间时，先取消再重新提交。
+
 ## 结果与断言
 
 | 请求 | 最小成功证据 |
@@ -99,6 +113,8 @@ Report 查询优先使用下方严格 Shortcut；它们会校验响应、稳定 
 | 日志列表 | `success=true`，范围正确，返回项含稳定 `reportId`，续页状态真实 |
 | 详情/统计 | 返回的 `reportId` 与请求一致，目标字段存在 |
 | 提交 | 提交成功且返回稳定 ID；读回的模板和关键字段与预期一致 |
+| 创建定时日志 | 提交返回成功，且 `+scheduled-list` 能看到该 `reportId` 与计划发送时间 |
+| 取消定时日志 | `cancelResult` 为 `CANCELLED` 或 `ALREADY_SENT`，且响应 `reportId` 与请求一致 |
 
 最终答复优先给用户要求的名称、发送人、时间、字段、统计或链接，不倾倒原始 JSON。空结果、截断、权限不足、profile 不匹配都应明确说明，不能补写成业务成功。
 

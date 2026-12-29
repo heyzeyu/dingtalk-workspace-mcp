@@ -4,6 +4,8 @@
 
 本文件只在必须使用原子命令、需要确认 URL/参数边界，或 Shortcut 无法表达底层控制时读取。Golden Route 已能完成任务时不要降级为手写多步原子调用。
 
+读取 `+transcript` 后检查 `data.complete`、`stopReason` 和 `warnings`。后续页失败时从 `error.details.partialResult` 取得已读段落。续读时从成功结果的 `meta.pagination.next_token` 或失败结果的 `error.details.partialResult.nextToken` 取有效游标，没有有效游标就停止。即使首次省略了 `--id`，续读也必须用上次返回的 `taskUuid` 显式传入 `--id <taskUuid>`，保持原 `--direction` 并传入 `--cursor`，避免新听记出现后错用游标。
+
 ## Reference 与脚本索引
 
 本页同时是 Minutes 的二级导航页。根 Skill 只链接任务级入口；需要继续下钻时，从这里进入一个最精确的 Reference，不要一次预读多个文件。
@@ -60,6 +62,8 @@ dws minutes <group> <leaf> --help
 | `minutes list shared` | 共享给我的 | 单页接口；继续读取必须透传真实 cursor/nextToken |
 | `minutes list all` | 后端 noLimit 视图 | 不能仅凭该端点宣称等于完整 `mine + shared` |
 
+无筛选条件的 `dws minutes +search` 默认列出最近听记。预览不能证明全量。`--page-limit` 必须配合 `--page-all` 使用。`--scope all --page-all --page-limit 3` 会分别读取 `mine` 和 `shared`，每个范围最多 3 页。核对 `complete`、`stopReason` 和 `warnings`，中途失败从 `partialResult` 查看已读听记。
+
 完整检索优先用 `+search --page-all` 或 `+list-* --page-all`。这些 Shortcut 使用统一结果信封：业务集合与范围完整性位于 `data.scope/count/minutes/pages/complete`，端点耗尽与续页信息位于 `meta.pagination.endpoint_exhausted/next_token`。原子列表只有一页，必须解析真实 `itemList`，不能把未知响应形态当空数组。
 
 定位规则：
@@ -80,6 +84,7 @@ python3 scripts/format_timestamp.py --unit ms --timezone Asia/Shanghai 0 1000
 ```
 
 - 输出为 JSON：`items` 中含原值、单位、时区、带 UTC 偏移的 `datetime` 和 `weekday`。任一输入非法则整批非零退出，stdout 无部分成功结果，错误写 stderr；不把错误当作日期。负值放在 `--` 后。无 Python、时区数据库缺失或转换报错时，使用可用的等价日期工具；仍无法计算则展示原始值并说明未转换，不能猜日期或星期。
+- `dws minutes +search --start 2026-11-20` 搜索 CLI 进程时区的当天，从本地零点到最后一毫秒。用户指定其他时区时，先在该时区计算起止，再传带偏移的 RFC3339。
 - “本周”等相对范围基于同一时区的真实当前时间，用日期库计算本周一和下周一边界；传给搜索前按其端点包含规则生成 RFC3339 参数，不能靠手算固定 UTC 偏移处理有夏令时的地区。
 - 交付时直接引用计算输出，保留时区；不手动改日期、不补算星期。用户不需要星期时可省略；已有明确时区且无冲突的可读时间无需额外执行转换或重复查询 DWS。
 
@@ -235,7 +240,7 @@ dws minutes permission apply --id <taskUuid> --policy 4
 | `minutes tag delete --tag-id <tagId>` | 删除本人标签定义并异步清理全部关联；不撤回已同步的知识库文件 |
 | `minutes tag add --id <taskUuid> --tag-ids <tagId1,tagId2> [--locale zh]` | 增量添加本人自定义标签，保留已有标签，可能触发已配置的知识库同步 |
 | `minutes tag remove --id <taskUuid> --tag-ids <tagId1,tagId2>` | 只移除这一条听记的标签关联，不删除标签定义 |
-| `minutes audio-memo list` | 查询语音备忘；具体范围和分页参数读取 leaf Schema |
+| `minutes audio-memo list` | 读取当前用户的语音备忘、AI 通话、AI 对话记录；无需类型参数，可见范围取决于服务端和当前账号；列表 `text` 不是完整原话，范围和分页参数读取 leaf Schema |
 
 tagId 必须来自真实 `tag list` 或 `tag create`，不能按标签名猜 ID。关联操作每次原始输入1–20项，首尾去空白后按首次出现顺序去重；添加后关联总数最多20个，只能操作本人自定义标签。创建同名推荐标签可能先删除原推荐标签，失败不恢复；系统或推荐标签不能通过 delete 删除。
 

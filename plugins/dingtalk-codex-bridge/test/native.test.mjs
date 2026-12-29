@@ -51,9 +51,9 @@ test("discovery stays small for individual matches and detailed metadata remains
   try {
     const q = { product: "doc", query: "doc read", limit: 1 };
     const result = await bridge.call("discover_dingtalk_commands", q);
-    assert.equal(result.summary.product_count, 37);
+    assert.equal(result.summary.product_count, 40);
     assert.ok(JSON.stringify(result).length < 550);
-    assert.equal((await bridge.call("discover_dingtalk_commands", { ...q, detail: "full" })).summary.products.length, 37);
+    assert.equal((await bridge.call("discover_dingtalk_commands", { ...q, detail: "full" })).summary.products.length, 40);
     const detail = await bridge.call("describe_dingtalk_command", { command: "doc read", detail: "compact" });
     const full = await bridge.call("describe_dingtalk_command", { command: "doc read" });
     assert.deepEqual(detail.parameters, full.parameters);
@@ -66,7 +66,7 @@ test("direct DWS invocation works from outside plugin, preserves argv and redact
   const root = await mkdtemp(join(tmpdir(), "dws-read-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const file = join(root, "cli.mjs");
-  await writeFile(file, '#!/usr/bin/env node\nconsole.log(process.argv[2]==="--version" ? "dws version v1.0.70 (fixture)" : JSON.stringify({success:true,argv:process.argv.slice(2),password:"private",leak:!!(process.env.DWS_CLIENT_SECRET||process.env.DINGTALK_BRIDGE_SECRET_DOC_PASSWORD)}));', { mode: 0o700 });
+  await writeFile(file, '#!/usr/bin/env node\nconsole.log(process.argv[2]==="--version" ? "dws version v1.0.74 (fixture)" : JSON.stringify({success:true,argv:process.argv.slice(2),password:"private",leak:!!(process.env.DWS_CLIENT_SECRET||process.env.DINGTALK_BRIDGE_SECRET_DOC_PASSWORD)}));', { mode: 0o700 });
   const args = [setup, "cli", "doc", "+search", "--query", "Test | A & B", "--profile", account];
   const out = JSON.parse(execFileSync(process.execPath, args, { cwd: root, env: { PATH: process.env.PATH, DWS_CLI_PATH: file, DWS_CLIENT_SECRET: "fixture", DINGTALK_BRIDGE_SECRET_DOC_PASSWORD: "fixture" } }));
   assert.deepEqual(out.argv, ["doc", "+search", "--query=Test | A & B", "--profile=" + account, "--format=json"]);
