@@ -222,8 +222,17 @@ export function createConnection({ runner, readStatus, prepareStatus = readStatu
         });
       }
       session.child.once("error", () => { if (active(session.phase)) complete(session, "failed", { code: "AUTH_START_FAILED" }); });
-      session.child.once("exit", (code, signal) => { setImmediate(() => { void finish(session, code, signal); }); });
-      session.child.once("close", (code, signal) => { void finish(session, code, signal, true); });
+      session.childExited = new Promise(resolve => {
+        session.child.once("exit", (code, signal) => {
+          resolve();
+          setImmediate(() => { void finish(session, code, signal); });
+        });
+        session.child.once("close", (code, signal) => {
+          // This also settles the wait after a failed spawn with no exit event.
+          resolve();
+          void finish(session, code, signal, true);
+        });
+      });
       session.timer = setTimeout(() => stop(session, "expired"), timeoutMs); session.timer.unref?.();
       session.handshakeTimer = setTimeout(() => { if (session.phase === "starting") { session.error = { code: "AUTH_HANDSHAKE_TIMEOUT" }; stop(session, "failed"); } }, handshakeTimeoutMs); session.handshakeTimer.unref?.();
       let wait;
@@ -265,6 +274,13 @@ export function createConnection({ runner, readStatus, prepareStatus = readStatu
       return { status: "needs_setup", reason: error.code || "SETUP_REQUIRED", next_action: "Use connect_dingtalk in this chat to install the official CLI and start desktop authorization." };
     }
   }
-  function close() { if (closed) return; closed = true; setupController?.abort(); if (current && active(current.phase)) stop(current, "cancelled"); }
+  function close() {
+    if (!closed) {
+      closed = true;
+      setupController?.abort();
+      if (current && active(current.phase)) stop(current, "cancelled");
+    }
+    return current?.childExited;
+  }
   return { call, close };
 }

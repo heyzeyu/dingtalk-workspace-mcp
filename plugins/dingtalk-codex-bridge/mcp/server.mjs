@@ -23,7 +23,7 @@ export function startServer({ input = process.stdin, output = process.stdout, br
     switch (method) {
       case "initialize": {
         const supported = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-        return reply({ protocolVersion: supported.includes(params?.protocolVersion) ? params.protocolVersion : supported[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: "dingtalk-codex-bridge", version: "0.6.1" }, instructions: "Use official Skills and node scripts/setup.mjs cli with a single --profile for ordinary reads. MCP handles connect_dingtalk, native Sheets, files, writes, events, raw APIs and fallback reads. Reuse the login. Verify writes and never replay unknown outcomes." });
+        return reply({ protocolVersion: supported.includes(params?.protocolVersion) ? params.protocolVersion : supported[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: "dingtalk-codex-bridge", version: "0.6.2" }, instructions: "Use official Skills and node scripts/setup.mjs cli with a single --profile for ordinary reads. MCP handles connect_dingtalk, native Sheets, files, writes, events, raw APIs and fallback reads. Reuse the login. Verify writes and never replay unknown outcomes." });
       }
       case "ping": return reply({});
       case "tools/list": return reply({ tools: TOOL_DEFINITIONS });
@@ -62,7 +62,19 @@ export function startServer({ input = process.stdin, output = process.stdout, br
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const bridge = createBridge();
-  startServer({ bridge });
-  for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => { bridge.close(); process.exit(0); });
+  const lines = startServer({ bridge });
+  let shuttingDown = false;
+  async function shutdown() {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    lines.close();
+    // Allow the login child's SIGKILL fallback to run. Bound the wait if the
+    // OS still cannot terminate or reap the child.
+    const deadline = setTimeout(() => process.exit(1), 5000);
+    await bridge.close();
+    clearTimeout(deadline);
+    process.exit(0);
+  }
+  for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, shutdown);
   process.once("exit", () => bridge.close());
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EventEmitter } from "node:events";
+import { EventEmitter, once } from "node:events";
 import { PassThrough } from "node:stream";
 import { mkdtemp, mkdir, writeFile, readFile, chmod, rm } from "node:fs/promises";
 import os from "node:os";
@@ -396,7 +396,11 @@ test("a progress recheck for an explicit session does not return a concurrent ne
   } finally { release?.({}); f.connection.close(); }
 });
 
-for (const completeLogin of [true, false]) test(completeLogin ? "MCP authorization survives the initiating tool return and completes on a later poll" : "closing the MCP session stops the exact pending login child", { skip: process.platform === "win32" }, async () => {
+for (const [scenario, title] of [
+  ["approve", "MCP authorization survives the initiating tool return and completes on a later poll"],
+  ["close", "closing the MCP session stops the exact pending login child"],
+  ["signal", "MCP shutdown reaps a pending login child that ignores SIGTERM"],
+]) test(title, { skip: process.platform === "win32" }, async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "dingtalk-connect-e2e-"));
   const keys = ["DWS_CLI_PATH", "DWS_CONFIG_DIR", "PATH"], previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   let client;
@@ -404,14 +408,48 @@ for (const completeLogin of [true, false]) test(completeLogin ? "MCP authorizati
     const bin = path.join(root, "bin"); await mkdir(bin);
     const opener = path.join(bin, process.platform === "darwin" ? "open" : "xdg-open"); await writeFile(opener, "#!/bin/sh\nexit 0\n"); await chmod(opener, 0o755);
     const fake = path.join(root, "dws");
-    await writeFile(fake, `#!/usr/bin/env node\nimport fs from 'node:fs';\nconst root=process.env.DWS_CONFIG_DIR;const args=process.argv.slice(2);\nif(args.includes('--version')){console.log('dws version v1.0.74 (fixture)');}\nelse if(args[0]==='auth'&&args[1]==='status'){console.log(JSON.stringify(fs.existsSync(root+'/approved')?{authenticated:true,corp_id:'dingFixture',user_id:'fixtureUser'}:{authenticated:false}));}\nelse if(args[0]==='auth'&&args[1]==='login'){setTimeout(()=>process.exit(2),5000).unref();fs.writeFileSync(root+'/login-pid',String(process.pid));process.stderr.write(${JSON.stringify(pendingPrompt)});const poll=setInterval(()=>{if(fs.existsSync(root+'/approved')){clearInterval(poll);console.log(JSON.stringify({success:true,token_valid:true,corp_id:'dingFixture',user_id:'fixtureUser'}));}},20);}\nelse{process.exit(1);}\n`); await chmod(fake, 0o755);
+    const signalHandler = scenario === "signal" ? 'process.on("SIGTERM", () => {});' : "";
+    const fixtureTimeoutMs = scenario === "signal" ? 8000 : 5000;
+    await writeFile(fake, `#!/usr/bin/env node
+import fs from "node:fs";
+const root = process.env.DWS_CONFIG_DIR;
+const args = process.argv.slice(2);
+const identity = { corp_id: "dingFixture", user_id: "fixtureUser" };
+if (args.includes("--version")) {
+  console.log("dws version v1.0.74 (fixture)");
+} else if (args[0] === "auth" && args[1] === "status") {
+  const approved = fs.existsSync(root + "/approved");
+  console.log(JSON.stringify(approved ? { authenticated: true, ...identity } : { authenticated: false }));
+} else if (args[0] === "auth" && args[1] === "login") {
+  ${signalHandler}
+  setTimeout(() => process.exit(2), ${fixtureTimeoutMs}).unref();
+  fs.writeFileSync(root + "/login-pid", String(process.pid));
+  process.stderr.write(${JSON.stringify(pendingPrompt)});
+  const poll = setInterval(() => {
+    if (fs.existsSync(root + "/approved")) {
+      clearInterval(poll);
+      console.log(JSON.stringify({ success: true, token_valid: true, ...identity }));
+    }
+  }, 20);
+} else {
+  process.exit(1);
+}
+`);
+    await chmod(fake, 0o755);
     process.env.DWS_CLI_PATH = fake; process.env.DWS_CONFIG_DIR = root; process.env.PATH = bin + path.delimiter + previous.PATH;
-    client = new McpClient(); assert.equal((await client.initialize()).serverInfo.version, "0.6.1");
+    client = new McpClient(); assert.equal((await client.initialize()).serverInfo.version, "0.6.2");
     assert.equal((await client.request("tools/list")).tools.length, 20);
     const started = await client.call("connect_dingtalk"); assert.equal(started.status, "awaiting_authorization");
     const pid = Number(await readFile(path.join(root, "login-pid"), "utf8")); process.kill(pid, 0);
     assert.ok(!JSON.stringify(started).includes("TEST-1234"));
-    if (!completeLogin) {
+    if (scenario === "signal") {
+      const exited = once(client.child, "exit", { signal: AbortSignal.timeout(7000) });
+      client.child.kill("SIGTERM");
+      assert.deepEqual(await exited, [0, null]);
+      assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+      return;
+    }
+    if (scenario === "close") {
       client.close(); client = null;
       let alive = true;
       for (let i = 0; i < 50; i++) { try { process.kill(pid, 0); } catch (error) { if (error.code === "ESRCH") { alive = false; break; } throw error; } await new Promise(resolve => setTimeout(resolve, 20)); }

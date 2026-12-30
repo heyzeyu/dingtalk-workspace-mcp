@@ -2,9 +2,11 @@
 
 <img src="plugins/dingtalk-codex-bridge/assets/dingtalk.png" width="80" height="80" alt="DingTalk" />
 
-钉钉 Workspace，当前版本 **0.6.1**。
+钉钉 Workspace，当前版本 **0.6.2**。
 
-## 0.6.1 变更
+## 0.6.2 变更
+
+关闭 MCP 会话时等待钉钉登录子进程退出并回收。子进程忽略 SIGTERM 时，继续执行 SIGKILL 兜底。
 
 随插件提供 DWS 1.0.74 内嵌的 16 个官方技能，以及两个插件专用技能。普通查询直接用固定的 DWS CLI。保留 20 个 MCP 工具，用于登录、文件、写入、原生在线表格、事件、开放平台和兼容读取。
 
@@ -13,7 +15,7 @@
 - 索引 **1,744** 条命令，含 1,707 条官方 Schema 命令和 37 条本机工具命令。
 - **1,569** 条业务命令接入统一结构化读写；事件、Raw API、已发布 MCP、只读诊断分别适配。
 - **131** 条命令走本机流程，其中 75 条需由当前账号核验功能权限。另有 **33** 条官方不可用或兼容占位。
-- 103 项 Node.js 测试和 9 项 Python 打包测试。真实业务验收范围按版本记录。
+- 104 项 Node.js 测试和 9 项 Python 打包测试。真实业务验收范围按版本记录。
 
 查看[验收记录](VALIDATION.md)和 [MCP 兼容清单](CLI-COVERAGE.md) / [CSV](CLI-COVERAGE.csv)。
 
