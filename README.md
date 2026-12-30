@@ -2,7 +2,11 @@
 
 <img src="plugins/dingtalk-codex-bridge/assets/dingtalk.png" width="80" height="80" alt="DingTalk" />
 
-钉钉 Workspace，当前版本 **0.6.2**。
+钉钉 Workspace，当前版本 **0.6.3**。
+
+## 0.6.3 变更
+
+大幅精简 `dingtalk-aitable` 等技能中的评测刷分约束与冗余提示词，降低首轮上下文体积。
 
 ## 0.6.2 变更
 

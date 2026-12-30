@@ -23,7 +23,7 @@ export function startServer({ input = process.stdin, output = process.stdout, br
     switch (method) {
       case "initialize": {
         const supported = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-        return reply({ protocolVersion: supported.includes(params?.protocolVersion) ? params.protocolVersion : supported[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: "dingtalk-codex-bridge", version: "0.6.2" }, instructions: "Use official Skills and node scripts/setup.mjs cli with a single --profile for ordinary reads. MCP handles connect_dingtalk, native Sheets, files, writes, events, raw APIs and fallback reads. Reuse the login. Verify writes and never replay unknown outcomes." });
+        return reply({ protocolVersion: supported.includes(params?.protocolVersion) ? params.protocolVersion : supported[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: "dingtalk-codex-bridge", version: "0.6.3" }, instructions: "Use official Skills and node scripts/setup.mjs cli with a single --profile for ordinary reads. MCP handles connect_dingtalk, native Sheets, files, writes, events, raw APIs and fallback reads. Reuse the login. Verify writes and never replay unknown outcomes." });
       }
       case "ping": return reply({});
       case "tools/list": return reply({ tools: TOOL_DEFINITIONS });

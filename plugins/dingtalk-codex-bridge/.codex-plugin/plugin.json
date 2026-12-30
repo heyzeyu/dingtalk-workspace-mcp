@@ -1,6 +1,6 @@
 {
   "name": "dingtalk-codex-bridge",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "用官方 DWS 和钉钉技能查询，MCP 处理登录、在线表格、文件与写入。",
   "author": {
     "name": "DingTalk Bridge Contributors"
