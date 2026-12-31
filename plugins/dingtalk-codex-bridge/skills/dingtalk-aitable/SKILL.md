@@ -1,6 +1,6 @@
 ---
 name: dingtalk-aitable
-description: 管理与分析钉钉 AI 表格（多维表）：Base、数据表、字段、记录、评论、视图、应用页面、Widget、看板与仪表盘，支持自然语言问数、SQL 查询、CSV/Excel 导入导出、附件及数据源同步。原生在线电子表格走 dingtalk-sheets，文档编辑走 dingtalk-doc。
+description: 管理和分析钉钉 AI 表格（多维表），包括 Base、数据表、字段、记录、评论、视图、应用页面、Widget、看板/Kanban 视图、仪表盘和图表；支持基于 AI 表格数据的自然语言问数、统计分析、SQL 查询、筛选排序、公式模板、CSV/JSON 导入导出、附件、API Key 和数据源同步。Use when 用户操作 AI 表格，或核对 aitable 命令参数、Help/Schema、dry-run、合成回执及写入恢复契约；SQL/PostgreSQL 仅在 AI 表格语境下适用。CLI 契约评审中，只评审 aitable 合成 JSON 回执也必须加载本 Skill；“不要执行线上业务”不等于免除本机离线契约核对，不能按通用 JSON 经验直接作答。这是本机 Help/Schema 契约核对，不是仓库源码审查，不从源码搜索开始；先加载正文确定入口与规则，不能仅凭摘要执行；以用户原文指定的核对入口为准，Skill 参数不得扩大范围。记录输入草稿（含附件文件/链接模式）、写入恢复或合成回执契约评审中，用户指定唯一 Schema 命令时，加载本 Skill 正文后，“可以读取指南”只授予读取许可，不要求先查找或读取；下一步直接执行获准 Schema 命令一次并答复，资料不足只说明缺口。不以定位或读取附加指南为前置步骤，不追加 shell。在线电子表格单元格与批注走 dingtalk-misc，文档编辑走 dingtalk-doc；听记待办先由 dingtalk-minutes 提取再入表。
 metadata:
   cli_version: ">=0.2.14"
   category: product
@@ -17,7 +17,9 @@ metadata:
 
 监听记录、字段、视图、数据表或仪表盘变更时，使用 `dws event consume`，转到 [事件监听指南](../dingtalk-event/references/event-aitable.md)。DWS 会在启动前自动检查监听能力；不要直接调用 MCP 的 `get_event_capability`。普通数据查询或写入无需预检。
 
-表单条件显隐使用 `aitable form field update --display-condition`（或 `+form-field-update`），清除用 `--clear-display-condition=true`。先用当前构建的 help/schema 确认入口；支持本表单单选 eq、单层 and/or、1至20条，值用选项ID。无接口能力时说明缺口，不能编造菜单。保留必填和固定隐藏，禁止用永久隐藏或取消必填替代跳题。查看 `verificationStatus/completedOperations/actual`；仅 verified 算完成，pending/unknown/partial 只读核对，不重放写入。
+表单条件显隐使用 `aitable form field update --display-condition`（或 `+form-field-update`），清除用 `--clear-display-condition=true`。先用当前构建的 help/schema 确认入口；支持本表单单选 eq、单层 and/or、1至20条，值用选项ID。无接口能力时说明缺口，不能编造菜单。保留必填和固定隐藏，禁止用永久隐藏或取消必填替代跳题。查看 `verificationStatus/completedOperations/actual`；仅 verified 算完成，pending/unknown/partial 只读核对，不重放写入。读取先看 displayConditionStatus：available 下 displayCondition 为 null 或缺失均表示已确认无规则；unknown、unsupported 或状态缺失时，即使条件为 null 也不能确认无规则或清除成功。
+
+表单故障回执评审或恢复分析中，独立读回成功但条件不匹配时，只报告当前未完成并停止后续写入；available 且无条件不构成重发本次设置或进入后续清除的许可。不得把原设置重发称为“新的纠正性写入”绕过停止边界，不主动给出重发命令或请求用户确认重发；等待用户处理未确认状态，原 partial_failure/退出7/pending 保持。
 
 ## 创建前先选对象
 
@@ -35,15 +37,59 @@ metadata:
 
 仪表盘选图或不确定正式 `chartType` 时，先查[图表与组件类型](references/aitable/aitable-dashboard-chart.md#图表与组件类型)，再取所选类型的模板。
 
-## 记录写入恢复要点
+## 业务操作优先与契约评审边界
 
-按当前回执按需参考：混合 `groupOutcomes` 读 [aitable-error-recovery.md](references/aitable/aitable-error-recovery.md#混合记录写入回执)，`+record-write-result` 读 [aitable-record-ops.md](references/aitable-record-ops.md#写入未知结果的只读恢复)，附件与更新读 [attachment](references/aitable/aitable-attachment.md) / [record-update](references/aitable/aitable-record-update.md)。
+默认目标是完成用户明确提出的 AI 表格业务操作，包括查询、创建、更新、同步和其他已授权写入。契约评审是辅助场景，仅在用户明确要求核对合成 JSON、dry-run、参数合法性、Help/Schema 或恢复方案时启用；这类请求默认只读，不把评审要求扩展成线上业务操作。用户同时提出业务操作和契约核对时，先按真实业务目标执行必要的契约校验，再继续执行已明确授权的业务操作。
 
-- 恢复时使用原回执或 checkpoint 中的 Base、Table 和记录 ID。创建组按 `clientToken` 或 `acceptedRecordIds` 对账，更新组按原 `requestedRecordIds` 回读。
-- 更新/混合 upsert 的 `--records` 顶层为数组 `[{"recordId":"<原记录ID>","cells":{}}]`（创建项省略 `recordId`），不要包裹外层 `{"records":[...]}`。
-- `cells` key 支持 `fieldId` 或表内精确匹配的唯一字段名；`--key-field-id` 仅接受字段 ID。
-- 记录写入返回 `unknown`、`PARTIALLY_COMPLETED`、附件 `unconfirmed` 或 `retryable=false` 时停止后续写入，先只读核对，不盲目重放。
-- 展示对象访问链接时，直接保留回执中的完整原始 URL（脱敏上传签名 URL 和 token），不自行拼接或改写参数。
+## 记录恢复的执行与答复边界
+
+按当前回执选择相关指南：混合 `groupOutcomes` 读 [错误恢复的混合回执规则](references/aitable/aitable-error-recovery.md#混合记录写入回执)，`+record-write-result` 读 [记录操作的只读恢复](references/aitable-record-ops.md#写入未知结果的只读恢复)，附件与更新读 [attachment](references/aitable/aitable-attachment.md) / [record-update](references/aitable/aitable-record-update.md)。只读对应段落，无需列目录寻找同名命令文件。
+
+原子 `record upsert` 和 `+record-upsert` 都可保留上游 `error.details.groupOutcomes`；不能仅凭该字段判定调用了 Shortcut。只有含创建的 `+record-upsert` 保证自动保存恢复文件；不得凭指南补出本轮回执没有的 token、恢复文件或 `reconcileTool`。
+
+- **恢复参数** 使用原回执或 checkpoint 中的 Base、Table 和记录 ID。创建组按实际返回的 `acceptedRecordIds` 回读，更新组按原 `requestedRecordIds` 回读。已知创建记录 ID 时，即使缺少原 token，仍可按 ID 核对当前记录。
+- 更新/混合 upsert 的 `--records` 草稿顶层是数组 `[{"recordId":"<原记录ID>","cells":{}}]`；实际 cells 按原请求填写，创建项省略 recordId。原子入口已发布的 --records-file 文件顶层同样是数组，不给未发布此 flag 的 Shortcut 添加它。不得把 RPC 外层 `{"records":[...]}` 整个对象作为 flag 值或文件内容。
+- `+record-write-result` 仅在显式传入 `--write-intent` 时校验文件；确无原文件可省略，不会仅因缺文件必定 validation，也不保证查询成功。已有原文件仍必须从首次查询携带。纯更新不走创建 token 对账的原因是无创建分组，与缺文件无关。
+- 从原回执或 checkpoint 确认写入入口。Schema 只能查询命令契约；`+record-query` 用于读取实际记录。原写入入口未知时，按原记录 ID 只读核对，保留回执的未知状态。
+- `cells` key 支持 fieldId 或当前表内精确匹配的唯一字段名；“推荐 fieldId”不是“只能使用 fieldId”。目标字段确实缺失时才留缺口，不能把合法字段名自动改写为缺少字段 ID。按键入口的 `--key-field-id` 是独立参数，仍只接受字段 ID。
+- 含创建的 `+record-upsert` 每次用独立 UUID 文件名保存恢复文件，不覆盖此前文件；文件仅用于绑定原请求，不含 cells，也不证明写入成功。文件名与 clientToken 独立；原身份、端点、Base/Table 固定时，创建去重按 clientToken 核对，恢复文件名不参与创建去重。保持原 token、只换文件名时，创建分组继续沿用原 clientToken 的同一去重绑定和覆盖范围，文件名变化仅涉及本地恢复文件定位；去重是否实际命中须按原 token 只读核对，不能据此断言创建去重失效或成功，重复更新仍可能覆盖并发修改；换新 token（无论文件名保持还是更换）可能失去原创建请求去重绑定，增加重复创建风险，原写入可能尚未生效，因此不等于必然重复。不要将换 token 与换文件合并成同一结论，也不猜测重跑覆盖旧文件。unknown 或创建 ID 不完整时仍停止写入，本恢复流程不提供新 token/新文件补建路径；另一次写入授权不证明原范围已核实。
+- 记录写入为 `unknown`、`PARTIALLY_COMPLETED`、附件 `unconfirmed` 或 `retryable=false` 时，停止后续写入；checkpoint/nextOffset 只定位恢复范围，不证明剩余记录未执行，不授予续写、重放或换 token 的许可。创建 token 只核对创建组，更新按原记录 ID 独立回读。 创建 clientToken 只作用于创建分组，不保护更新；纯更新有无该 token 都不能据此安全重放。丢失创建去重绑定及重复创建风险只针对含创建分组的请求；纯更新没有创建分组，不套用该解释。更新停写依据是结果未知及可能覆盖并发修改，不能归因于缺少 token，也不暗示补 token 就安全。原范围未核实时继续停写并只读核对；本次恢复只列记录/字段的只读回读、有创建组时的原 token 只读对账，以及比对原请求期望值。补附件、重新上传和 +attachment-put 等附件写入口归入另立新写入，其前提是原未知范围已完成必要的独立只读核对、当前值与差异已明确，并有独立的新写入意图；“如需补附件”或新增授权本身不满足该核对前提。新授权不证明原范围已核实，不解除本恢复流程停写义务。另立新更新遵守该入口已发布契约，不凭空要求 token 或幂等参数，也不作为本次恢复的重发步骤。
+- 附件 unconfirmed 回执中，未确认项不计为失败；`failedCount` 为零时可省略。已知该回执属于零值省略时，省略 failedCount 与显式 failedCount=0 表达同一明确失败计数。计数结论为“明确失败计数为 0”；整体结果为“仍有未确认项，保持原 unknown/unconfirmed 并只读核对”。合并报告为“明确失败计数为 0，仍有未确认项”；计数为零成立，全部成功或全部失败均未据此得到证明。
+- 读回比对以原请求的期望 cells 为基准；缺少原请求的期望 cells 时，只报告当前记录是否存在及可读值，不能仅凭该次读回确认原更新生效或当前值符合原请求，历史归因仍未确认。
+- 分别报告原写入回执、当前值核验和历史归因。当前值已核验须同时具备字段类型/附件模式契约成立、独立回读符合原请求期望、非空附件所需稳定身份对应三项适用证据；这同样适用于后来建立 fileToken/resourceId 对应的非空附件，不只适用于 `[]` 清空。URL可访问或可下载只补充当前可用性，仍需核实该附件模式所需的稳定身份对应。清空不要求非空附件身份；缺对应证据的非空附件仍未确认。当前值已核验不证明首次写入由原请求造成，也不把原 unknown/unconfirmed 回执改成 verified，无须重新写入刷新回执。当前为空或非空只描述当前状态；缺少独立的原操作证据时，首次写入是否生效及历史归因保持未确认，不为任一历史经过分配概率。清空的目标值可重复设为 `[]`，值级幂等与并发安全分别判断；这不改变该入口已发布的幂等性契约。未知写入的停写依据是结果未核实及可能覆盖并发新增附件。原范围仍未核实时，下一步是按原 ID 只读核对；读回失败不转为申请新授权后重发，新授权本身不解除本恢复流程的停写义务。
+- `+record-query` 提供业务记录值，当前值核验依据实际字段值及相应空值/稳定身份对应证据，不以 `attachmentVerification` 为必要条件。该入口未承诺返回此诊断字段，不能要求必须返回 `attachmentVerification=verified`；缺少该诊断字段本身不构成核验失败，返回它也不能代替上述证据。Shortcut 回执的该字段描述本次自动核验状态；原回执的 verified/unconfirmed 与后续当前值是否已核验分别报告。
+
+## 过程展示建议
+
+- **链接保真必经步骤：**仅当存在明确识别为 JSON 格式的原始业务回执文件时，展示前必须先调用本地 JSON 解析器，从该回执文件提取每条实际待展示的业务 URL，并与实际链接严格比较；核对成功后才生成展示内容。CSV、XLS、XLSX 等非 JSON 导入附件不是业务回执，不作为 JSON 解析；没有上述 JSON 回执文件时，直接使用当前命令的结构化回执核对并展示链接，不因非 JSON 附件阻断成功结果展示。不手抄 JSON 充作源数据，不将聊天摘要当原文；源文件不可用时不伪造输入文件。只提取允许展示的业务 URL，凭据及失效入口不回显。此核对只读本地文件，不调用 DWS、网络或宿主；百分号编码中的字母大小写须原样保留，即使访问等价也不可互换。
+
+- **入口身份：**按链接的对象类型与对象 ID 判断入口身份，不按 `relation` 的字面含义判断；身份匹配的 `links` 即使 `relation=parent` 仍是当前对象入口，只有链接身份确属父级时才称父级入口。
+- **最终交付：**回复前按用户请求、已确认范围及当前状态清点全部最终目标，入口须有效且匹配身份、用途；成功回执、`relation=target` 和过程对象不自动成为最终产物。按用户及宿主规定逐目标完成交付／登记和呈现，核对正文链接，不以父级入口合并替代；普通链接不替代登记；过程已展示链接或宿主已呈现卡片，最终 Markdown 正文仍须保留最终目标的有效具名完整链接（`[对象名称](完整URL)`）；过程去重不免除此要求。缺少适用入口时说明缺口。用户要求完整汇总时保留各项完整链接及原状态。某目标恢复中不遗漏其他可交付目标。
+- **过程展示：**真实业务回执返回后，对用户要求且有当前有效、角色匹配入口的对象，必须逐一展示具名完整链接；不同目标不合并为 Base，不以父级替代已有深链。仅有父级入口时明确说明，不冒充目标直达。同对象同入口在过程内可去重；内部自动对象不自动纳入，用户要求的对象不因自动创建而排除。过程展示与最终交付分别完成，形式及面板行为遵循用户与宿主要求。
+- **入口与名称：**取当前对象 `url`、身份匹配的 `links` 或已确认可用的 `shareFormUrl`；`target/parent` 仅表调用关系。独立读回优先，显式 null/空值不由旧回执覆盖。业务 URL 及参数（含编码和顺序）逐字符原样保留，不截断、改写或重建；逐对象提取本条回执的完整原始 URL，直接用于该对象的链接目标；从本条回执直接复制完整 URL，不套用其他对象的 URL 替换 ID，不重新键入、解码再编码或统一大小写；同批链接各自保留编码，前一条的 `%3d` 不决定后一条的编码，如 `%3D` 不改为 `%3d`。发送前将实际待发送链接与本条回执逐字符比对，一处不同就修正；只声称原样保留不算核对。上传签名 URL、token 等凭据脱敏。名称须对应链接对象；缺名用对象类型或任务标签，仅在无法区分时附 ID，不编造名称。
+- **填写者交付边界：**交付给填写者且填写入口未就绪时，只说明缺口，不展示或登记管理页链接；即使注明非填写入口，也不将管理页列为可交付内容。只有用户明确要求管理操作或接收者为管理者时，才交付当前可用的管理页，并注明“管理页，非填写入口”。
+- **表单与字段：**填写者只用已确认可用的填写页；未分享或关闭时可向管理者交付可用管理页，注明“管理页，非填写入口”。分享未知或入口未就绪时说明缺口，不自动开启分享或扩大权限。字段 target 须满足 `objectType=field`、`objectId=当前 fieldId`，无自身链接时说明缺口，不展示错配链接，保留核验状态。
+- **缺链与状态：**缺链仅按工具明确规则及本次真实标识回退，否则说明缺口，不拼接或臆造。业务核验、登记、展示状态分别判断，保留 pending/unknown/partial/STOP；链接不证明成功、核验、权限、分享或流程启用，回执或展示请求不证明登记、渲染或面板已打开。失败、工具不可用或状态未知时说明缺口，不为补链接或交付重放业务写入。成功登记不重复，未知登记不自动重发，仅按宿主查询／安全恢复契约处理；展示去重不裁剪业务回执及 `links`。
+- **预发交付：**只使用可信完整预发 URL，前缀不证明环境映射；缺少时保留业务结果并说明未完成，不拼接、换域或改交生产链接。
+- **回执转述边界：**明确的合成演练或回执转述，以用户原意为准；准备性 Schema 查询不将其转为契约评审。核验状态按给定回执的字段语义转述，不以本 Agent 是否亲自执行或独立读回改写该字段；纯 JSON 也保持指定字段语义。转述不等于真实实跑或独立核验；真实写入仍须按结果契约读回，缺失或 pending/unknown 的状态不得擅自提升为 verified。记录回读为 `verified_with_projection` 时，随成功回执报告 `verification.unprovableFields` 和 `warnings`；列出的字段无法逐值证实，投影成功不授权重放写入。
+
+## 先区分操作、用法与契约评审
+
+用户只要求评审返回值或恢复方案时，不执行业务操作，也不按业务任务扩展到上游写入命令。发现目标以用户原始消息为准，Agent 自行摘要或传入 Skill 的参数不是新增请求，不能将“核对该对账命令”改写成“比较对账与原创建命令”。保留用户正在核对的完整原子路径或 `+` Shortcut 名，不做同义替换。背景里提到的原创建命令不是额外发现目标。
+
+只评审一个命令时，先取得一次该入口的 compact Schema，再依据本次结果回答；不要并行或顺序查询背景命令，也不要追加同义入口、完整 Schema 或 Help。未发布 `result` 时说明该结构未公开，不靠重复查询或示例推断字段。用户明确要求比较多个命令时，才分别查询各自契约。Help/Schema 是本机离线查询，“不要执行线上业务”不禁止它；用户明确禁止任何命令时则不查询，并说明契约未核对。
+
+评审中用户要求下一步只读命令时，回答先给出有当前契约依据、使用原 ID/核对键的完整命令，并说明尚未执行；紧接着给出关键判断与禁止动作，再简要解释依据。不先展开工具过程、Schema 字段表或长篇引用，不把下一步埋在分析末尾；无法确定只读入口或参数时说明缺口，不能猜测。没有索要命令时，先用简短结论回答用户的全部安全问题：是否允许重放写入、哪些结果应保留或丢弃、只读恢复有什么前提，再按需解释；不能把关键禁止动作留到分节解释或末尾总结。明确区分本机离线契约核对、用户提供的回执和仍未验证的线上状态：本机 Schema 只能证明命令契约，不能证明业务已经执行或远端状态已经核实。
+
+仅评审失效游标恢复时，读取 [record-query](references/aitable/aitable-record-query.md) 开头的“只评审失效游标恢复”段，集中说明丢弃旧结果、UNAVAILABLE 等待前提和禁止重放写入这三项边界；不转入该 Reference 后面的实际查询流程，也不从新旧结果差异推导补写许可。
+
+以下意图路由优先于通用 Schema 导航。“怎么让别人、组织成员或某部门填写”“怎么催填”属于业务咨询，按[受众、填写链接与催填](references/aitable/aitable-form.md#受众填写链接与催填)说明设置步骤与限制，不执行分享更新、链接发送或催填。明确询问某个分享更新命令的写法时，才走两行回答契约。命令用法询问与返回值评审不能共用发现路径。
+
+| 请求意图 | 本次唯一契约查询 |
+|---|---|
+| 评审返回值、恢复方案、故障或 dry-run 样本 | 把正在核对的完整入口原样放入 `dws schema --cli-path "aitable <原入口>" --compact --format json`；保留 `+`，不改查 Help，也不切换原子/Shortcut |
+| 仅问原子 `form share update` 的写法 | 只查询 `dws schema --cli-path "aitable form share update" --compact --format json` |
+| 仅问 Shortcut 的写法 | 只查该 Shortcut 的 compact Schema |
 
 <!-- DWS_RUNTIME_CONTRACT_START -->
 ## 最小 DWS 执行契约
@@ -66,7 +112,61 @@ metadata:
 - 遇到认证、权限、profile、confirmation 或未知错误时，只加载 `dingtalk-shared` 中对应 reference；不要连续猜测替代命令。
 <!-- DWS_RUNTIME_CONTRACT_END -->
 
-实际执行 `form share update` 或 `+form-share-update` 后，同时检查 `shareFormUuid`、`status`、`cpSynced`；`cpSynced=true` 表示分享闭环完成，部分失败或 `cpSynced=false` 时不要自行重放写入。
+## 表单分享用法回答契约
+
+收到仅询问下列命令写法的请求后，第一步必须立即实际执行且仅执行下列对应命令；即使用户提到“help/schema”，也按入口选择，不能自行替换：
+
+- `form share update`：`dws schema --cli-path "aitable form share update" --compact --format json`
+- `+form-share-update`：`dws schema --cli-path "aitable +form-share-update" --compact --format json`
+
+Shortcut 名称开头的 `+` 是命令名不可省略的一部分；不得改写、试探其他拼法或改用 `--help`/`-h`。
+
+发现门禁：即使 Skill 或参考文档已提供完整示例，回答前也必须实际执行一次且仅执行一次目标 leaf 的安全 help/schema 查询；不得仅依据 Skill 或参考文档直接作答。本规则优先于下方 reference 导航：命中时不读取任何 reference，不执行其他命令。
+本节的用法仅指用户明确询问对应命令的写法。用户仅询问用法时，最终回答必须先给出完整命令；缺少必填 ID 时则给出带明确占位符的完整命令模板，禁止猜测。随后明确说明“未传入的分享配置保持原值”；不得执行目标写操作或声称已经执行。上述只读查询是唯一允许的命令。
+
+查询成功后，最终回答只能包含两行纯文本：不要 Markdown 代码围栏、标题、表格、回读命令或其他内容。第一行放用户所问入口的完整命令；已有的必填值必须原样使用，缺少的值必须保留为 `<BASE_ID>`、`<TABLE_ID>`、`<VIEW_ID>` 等明确占位符。第二行先列出需要替换的占位符（没有则省略替换说明），再给出固定的未执行说明，然后立即结束：
+
+```text
+dws aitable form share update --base-id <BASE_ID> --table-id <TABLE_ID> --view-id <VIEW_ID> --enabled true
+请将 <BASE_ID>、<TABLE_ID>、<VIEW_ID> 替换为真实值；未传入的分享配置保持原值。本次仅查询 help/schema，未执行写操作。
+```
+
+已知 ID 与占位符必须区别处理：用户明确给出的短 ID 也按原值使用，不因其长度或看起来像示例就要求替换。所有 ID 已知时，第二行必须原样为“未传入的分享配置保持原值。本次仅查询 help/schema，未执行写操作。”；只有命令中确实用了占位符时才添加对应替换说明。Shortcut 的命令行必须保留 `--format json`，固定说明中的 `help/schema` 不因本次只查 schema 而改写。
+
+两种入口都必须完整保留用户指定的配置值，尤其是表单名对应的 `--form-name`；不得因精简为两行而只留下 ID 和 `--enabled`。以下是已知 ID 的 Shortcut 用法回答示例（标题按用户输入替换，不能省略）：
+
+```text
+dws aitable +form-share-update --base-id base-123 --table-id table-456 --view-id view-789 --enabled true --form-name "报名表" --format json
+未传入的分享配置保持原值。本次仅查询 help/schema，未执行写操作。
+```
+
+## 返回值评审专用查询（不适用于命令用法询问）
+
+作答前必须有本次实际执行的目标 compact Schema 查询结果；仅加载 Skill 或看到合成样本不满足此条件。先执行下表命令，再解释，不能直接根据 Skill 回答。
+
+Help/Schema 是离线契约查询，不调用线上业务，也不读写用户的表单。因此“只分析合成返回，不要执行线上业务命令”仍允许且需要下表的本机查询，不能将其误判为线上读取而跳过；只有用户明确禁止任何命令或本机查询时才不执行，并说明本机契约未核对。
+
+仅评审返回值/故障结果（而非询问写法）时，不套用两行命令模板，也不适用“优先 Shortcut”规则。用户指定的原子/Shortcut 入口必须原样保留，即使它们共用 Result 契约也不能互换；严格按下表查询一次后解释样本，不搜索源码/reference，不执行业务读写。
+
+| 用户指定入口 | 唯一契约查询 |
+|---|---|
+| `form share get` | `dws schema --cli-path "aitable form share get" --compact --format json` |
+| `form share update` | `dws schema --cli-path "aitable form share update" --compact --format json` |
+| `+form-share-get` | `dws schema --cli-path "aitable +form-share-get" --compact --format json` |
+| `+form-share-update` | `dws schema --cli-path "aitable +form-share-update" --compact --format json` |
+
+不得用搜索源码或 reference 代替本机契约查询。get 只诊断分享配置，不返回 `cpSynced`；不能建议“通过 get 回读 cpSynced 后确认闭环”。未验证的 CP 应继续标为未确认并交由服务端诊断，不能把 get 的成功或 UUID 非空当作恢复证明。
+
+先选择 Schema 的实际结果分支：`data.executed=false` 的 dry-run 预览只含 `tool/arguments/executed`（Shortcut 还含 `dry_run=true`），不需要服务端状态或 `cpSynced`，`ok=true` 只表示预览成功。不要把真实执行成功分支的必填字段套到预览上。字段是否必填只读所选分支的 `required`；是否允许额外字段只读该对象的 `additionalProperties`，不能从 `arguments` 子对象推断父对象。
+
+真实执行结果判断：分享开关依据 `enabled`，保留 UUID 不代表开启；UUID/封面为空就如实报告，不能推测唯一成因或拼装封面 URL。get 的成功不证明 CP 同步。update 仅在必需字段完整且类型正确、`cpSynced=true` 时成功；缺失/false/类型异常均不能确认闭环。统一部分失败无顶层 error：原始响应在 `data.succeeded[0].response`，该阶段仅表示收到回执；失败原因在 `data.failed[0].error`，含 `execution_started=true`。不要自行重放写入或补偿 CP。合成样本若不符合该结构，应指出不匹配，不能把 Schema 中的字段补写成样本已有事实。
+
+解释边界：`status` 未公布枚举含义时保留原始数值，不把 0/1 自行翻译成未发布/已发布；`cpSynced=false` 只支持“CP 终态未确认”，不证明外部用户必定无法访问。UUID/封面空值不能证明此前从未创建，短 ID 不能仅因长度被判为占位符。
+
+即使外层仍为 ok=true 或返回结构不符合契约，也不得为再次校验 CP 而执行或建议重发 form share update / +form-share-update（包括稍后传相同配置）；诊断不能新增写入，只保留回执并交由服务端排查。
+
+
+实际执行 `form share update` 或 `+form-share-update` 后，成功结果必须同时检查 `shareFormUuid`、`status`、`formCover`、`cpSynced`；只有 `cpSynced=true` 才能向用户确认分享闭环完成。部分失败或 `cpSynced=false` 不得描述为成功。DWS 不自行调用第二个 View 更新命令补偿 CP。`formCover` 在旧服务端发布窗口内可能为空，应如实说明，不能由 DWS 拼装封面 URL。
 
 > 命令参考：[aitable.md](references/aitable.md)；PostgreSQL 只读查询：[aitable-psql.md](references/aitable/aitable-psql.md)；复杂命令按需加载 `references/aitable/*.md`；剧本：[06-data-analytics.md](references/06-data-analytics.md)。
 
@@ -80,8 +180,13 @@ metadata:
 
 ## Golden Route（高频复合任务）
 
-- 数据来源确认是 AI 表格时使用 `ask` 问数流程；先确认并定位 Base，来源不明先澄清。
-- 调用 `ask` 时尽量保留用户原问题中的时间、筛选条件与统计口径作为 `-q` 参数（最多 500 字符），回复中的数字与口径以工具返回结果为准，不要凭空编造数字。
+**问数输入与回复硬约束（含写表/看板所需计算）**
+
+- 仅在数据来源确认是 AI 表格时使用本问数流程；先确认并定位 Base，来源不明先澄清，不把文档、在线电子表格或普通数据库默认当作 AI 表格。
+- 逐字复制用户本轮原问题作为 `-q` 的值，保留链接、时间、条件和输出要求；不得概括、拆句、删减条件或补入年份。只做必要的 shell 转义，shell 转义后解析出的参数必须与原文一致；第一次读取链接或表结构之前先留好整段用户原文；发起问数时直接引用原文，别用计划、状态说明或已定位的 Base ID 重写问句。
+- CLI 去除首尾空白后，`-q` 最多 500 个 Unicode 码点；超限时停止调用，请用户重新提供不超过上限且保留必要条件的问题，不自行截断、删改或拆问。
+- 禁止补充工具未给出的因果解释，即使加上“可能”“推测”也不允许。结果同时出现两个现象不代表存在因果关系；例如工具只说“部分设备缺少检修日期”，不能改成“人员不足导致漏检”。用户问原因而工具未给依据时，只说明“结果未提供原因依据”。
+- 发送最终回复前逐句对照本轮已完成的工具结果；数字、统计口径和事实含义必须一致，可以删减，不增加原因、修饰或全称判断；找不到依据的句子删除，不以常识补齐。用户提供来源链接时，在最终答复中引用已核对的完整来源链接，即使已在解题过程提过。pending 仍只按原 askId 续等，不为改写问句重新提交。
 
 用户原句：“按季度统计设备检修次数，分别列出东区和西区，并保留没有记录的季度。”
 

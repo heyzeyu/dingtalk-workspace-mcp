@@ -1,4 +1,8 @@
-# 钉钉 Workspace 0.6.3
+# 钉钉 Workspace 0.6.4
+
+## 0.6.4 变更
+
+恢复钉钉官方技能适配版中的多维表格流程、参考资料和技能说明。入口技能补充本地预览、写后回读和事件投递的核验方法。
 
 ## 0.6.3 变更
 
@@ -79,7 +83,7 @@ codex plugin marketplace add /absolute/path/to/unpacked-directory
 codex plugin add dingtalk-codex-bridge@dingtalk-local
 ```
 
-升级已有来源时替换保留的源码目录，再执行 plugin add。若解压到新目录且同名 marketplace 仍指向旧目录，先将本地来源指向新目录。确认安装版本 0.6.3，新开聊天加载；必要时重启 Codex。
+升级已有来源时替换保留的源码目录，再执行 plugin add。若解压到新目录且同名 marketplace 仍指向旧目录，先将本地来源指向新目录。确认安装版本 0.6.4，新开聊天加载；必要时重启 Codex。
 
 CLI 保存在 `~/.local/share/dingtalk-codex-bridge/dws/1.0.74/<platform>-<arch>/dws`（Windows 为 dws.exe）。下载按固定官方 SHA-256 校验，运行检查版本并禁用自动更新检查，不覆盖全局 CLI，16 个上游技能只随插件分发，不写全局技能目录。
 

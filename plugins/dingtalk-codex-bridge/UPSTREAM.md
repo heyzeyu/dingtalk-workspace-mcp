@@ -23,7 +23,7 @@ Reproduction and exact coverage: package-level CLI-COVERAGE.md and VALIDATION.md
 - https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/v1.0.74/skills/multi/dingtalk-misc/references/sheet.md
 - https://github.com/DingTalk-Real-AI/dingtalk-workspace-cli/blob/v1.0.74/skills/multi/dingtalk-shared/references/url-patterns.md
 
-Codex packaging follows https://developers.openai.com/plugins/build/plugins and the locally available codex plugin CLI. Historical validation documents describe their own versions; the current plugin version is 0.6.2.
+Codex packaging follows https://developers.openai.com/plugins/build/plugins and the locally available codex plugin CLI. Historical validation documents describe their own versions. See `.codex-plugin/plugin.json` for the current plugin version.
 
 ## Brand asset
 

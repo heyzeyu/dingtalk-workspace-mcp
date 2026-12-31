@@ -2,7 +2,11 @@
 
 <img src="plugins/dingtalk-codex-bridge/assets/dingtalk.png" width="80" height="80" alt="DingTalk" />
 
-钉钉 Workspace，当前版本 **0.6.3**。
+钉钉 Workspace，当前版本 **0.6.4**。
+
+## 0.6.4 变更
+
+恢复钉钉官方技能适配版中的多维表格流程、参考资料和技能说明。入口技能补充本地预览、写后回读和事件投递的核验方法。
 
 ## 0.6.3 变更
 
