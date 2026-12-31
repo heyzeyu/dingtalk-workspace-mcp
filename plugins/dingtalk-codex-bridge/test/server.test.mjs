@@ -64,12 +64,17 @@ test("concurrent reads are bounded without silently dropping requests", async ()
   const pending = new Promise(resolve => { release = resolve; });
   const h = harness({ call: async () => { await pending; return {}; } });
   try {
-    for (let id = 1; id <= 5; id++) h.send({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "read" } });
+    for (let id = 1; id <= 5; id++) h.send({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "read_dingtalk_command" } });
+    await tick();
+    assert.equal(h.messages.length, 0);
+    h.send({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "write_dingtalk_command" } });
     await tick();
     assert.equal(h.messages.length, 1);
+    assert.equal(h.messages[0].id, 6);
     assert.equal(JSON.parse(h.messages[0].result.content[0].text).error.code, "BUSY");
     release(); await tick();
-    assert.equal(h.messages.length, 5);
+    assert.equal(h.messages.length, 6);
+    assert.ok(h.messages.slice(1).every(message => !message.result.isError));
   } finally { release(); h.close(); }
 });
 
@@ -128,4 +133,35 @@ test("macOS installer uses its system downloader with a minimal GUI PATH", { ski
   const commands = [];
   await assert.rejects(installCli({ execute: async executable => { commands.push(executable); if (executable === "curl") throw new BridgeError("CLI_MISSING", "missing"); return { code: 1, stdout: "", stderr: "" }; } }), { code: "DOWNLOAD_FAILED" });
   assert.deepEqual(commands, ["curl", "/usr/bin/curl"]);
+});
+
+test("oversized reads and unknown writes have distinct recovery instructions", async () => {
+  for (const code of ["OUTPUT_LIMIT", "MUTATION_OUTCOME_UNKNOWN"]) {
+    const h = harness({ call: async () => { throw new BridgeError(code, "test"); } });
+    try {
+      h.send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "read_dingtalk_command" } });
+      await tick();
+      const action = JSON.parse(h.messages[0].result.content[0].text).error.next_action;
+      if (code === "OUTPUT_LIMIT") assert.match(action.message, /fewer records/);
+      else assert.equal(action.retry, false);
+    } finally { h.close(); }
+  }
+});
+
+test("DWS composite outcomes remain distinct and preserve task receipts", async () => {
+  for (const outcome of ["partial_success", "unknown"]) {
+    const h = harness({ call: async () => {
+      throw new BridgeError("DWS_REQUEST_FAILED", "failed", {
+        reason: "aitable_composite_" + outcome, recovery: [{ path: "taskId", value: "task-one" }]
+      });
+    } });
+    try {
+      h.send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "write_dingtalk_command" } });
+      await tick();
+      const { error } = JSON.parse(h.messages[0].result.content[0].text);
+      assert.equal(error.next_action.outcome, outcome);
+      assert.equal(error.next_action.retry, false);
+      assert.equal(error.details.recovery[0].value, "task-one");
+    } finally { h.close(); }
+  }
 });

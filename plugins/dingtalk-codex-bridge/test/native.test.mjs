@@ -73,3 +73,10 @@ test("direct DWS invocation works from outside plugin, preserves argv and redact
   assert.equal(out.password, "[REDACTED]");
   assert.equal(out.leak, false);
 });
+
+test("bounded multi-page record queries stay on the read CLI", () => {
+  const spec = plan(["aitable", "+record-query", "--profile", "corp:user", "--base-id", "base",
+    "--table-id", "tbl", "--field-ids", "field", "--all", "--max-records", "100"]);
+  assert.equal(spec.reference, false);
+  assert.ok(spec.argv.some(flag => /^--(?:max-pages|page-limit)=10$/.test(flag)));
+});

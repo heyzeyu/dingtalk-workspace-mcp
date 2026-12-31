@@ -1,4 +1,8 @@
-# 钉钉 Workspace 0.6.4
+# 钉钉 Workspace 0.6.5
+
+## 0.6.5 变更
+
+只读请求按顺序短时排队。结果超限时缩小范围，写入回执不明确时按原对象逐项复核。
 
 ## 0.6.4 变更
 
@@ -83,7 +87,7 @@ codex plugin marketplace add /absolute/path/to/unpacked-directory
 codex plugin add dingtalk-codex-bridge@dingtalk-local
 ```
 
-升级已有来源时替换保留的源码目录，再执行 plugin add。若解压到新目录且同名 marketplace 仍指向旧目录，先将本地来源指向新目录。确认安装版本 0.6.4，新开聊天加载；必要时重启 Codex。
+升级已有来源时替换保留的源码目录，再执行 plugin add。若解压到新目录且同名 marketplace 仍指向旧目录，先将本地来源指向新目录。确认安装版本 0.6.5，新开聊天加载；必要时重启 Codex。
 
 CLI 保存在 `~/.local/share/dingtalk-codex-bridge/dws/1.0.74/<platform>-<arch>/dws`（Windows 为 dws.exe）。下载按固定官方 SHA-256 校验，运行检查版本并禁用自动更新检查，不覆盖全局 CLI，16 个上游技能只随插件分发，不写全局技能目录。
 

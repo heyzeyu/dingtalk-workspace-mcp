@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createGate } from './gate.mjs';
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { createBridge, TOOL_DEFINITIONS } from "./bridge.mjs";
@@ -6,7 +7,7 @@ import { BridgeError, redact, recoveryFacts } from "./cli.mjs";
 
 export function startServer({ input = process.stdin, output = process.stdout, bridge = createBridge() } = {}) {
   const lines = createInterface({ input, crlfDelay: Infinity });
-  let active = 0;
+  const gate = createGate();
   const connecting = new Map();
   const send = value => output.write(`${JSON.stringify(value)}\n`);
   const rpcError = (id, code, message) => send({ jsonrpc: "2.0", id, error: { code, message } });
@@ -15,7 +16,7 @@ export function startServer({ input = process.stdin, output = process.stdout, br
     if (!Object.hasOwn(request, "id")) {
       // Cancel only an in-flight setup request, not arbitrary business writes
       // whose remote outcome may already be committed. Unknown IDs are ignored.
-      if (request.method === "notifications/cancelled") connecting.get(request.params?.requestId)?.abort();
+      if (request.method === "notifications/cancelled") { gate.cancel(request.params?.requestId); connecting.get(request.params?.requestId)?.abort(); }
       return; // Notifications never receive responses.
     }
     const { id, method, params } = request;
@@ -23,14 +24,16 @@ export function startServer({ input = process.stdin, output = process.stdout, br
     switch (method) {
       case "initialize": {
         const supported = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-        return reply({ protocolVersion: supported.includes(params?.protocolVersion) ? params.protocolVersion : supported[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: "dingtalk-codex-bridge", version: "0.6.4" }, instructions: "Use official Skills and node scripts/setup.mjs cli with a single --profile for ordinary reads. MCP handles connect_dingtalk, native Sheets, files, writes, events, raw APIs and fallback reads. Reuse the login. Verify writes and never replay unknown outcomes." });
+        return reply({ protocolVersion: supported.includes(params?.protocolVersion) ? params.protocolVersion : supported[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: "dingtalk-codex-bridge", version: "0.6.5" }, instructions: "Use official Skills and node scripts/setup.mjs cli with a single --profile for ordinary reads. MCP handles connect_dingtalk, native Sheets, files, writes, events, raw APIs and fallback reads. Reuse the login. Verify writes and never replay unknown outcomes." });
       }
       case "ping": return reply({});
       case "tools/list": return reply({ tools: TOOL_DEFINITIONS });
       case "tools/call": {
         if (typeof params?.name !== "string") return rpcError(id, -32602, "Tool name is required");
-        if (active >= 4) return reply({ isError: true, content: [{ type: "text", text: JSON.stringify({ error: { code: "BUSY", message: "At most four concurrent reads. Retry after current reads finish." } }) }] });
-        active++;
+        const readOnly = TOOL_DEFINITIONS.some(t => t.name === params.name && t.annotations.readOnlyHint);
+        const slot = gate.acquire(id, readOnly);
+        if (!(typeof slot === 'boolean' ? slot : await slot))
+          return reply({ isError: true, content: [{ type: "text", text: JSON.stringify({ error: { code: "BUSY", message: "Request did not run. Queue full, expired or cancelled. Only reads can wait." } }) }] });
         const controller = params.name === "connect_dingtalk" ? new AbortController() : null;
         if (controller) connecting.set(id, controller);
         const toolReply = result => { if (!controller?.signal.aborted) return reply(result); };
@@ -43,9 +46,21 @@ export function startServer({ input = process.stdin, output = process.stdout, br
           return toolReply({ content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result });
         } catch (error) {
           const facts = error instanceof BridgeError ? { code: error.code, message: error.message, ...(error.details ? { details: redact(error.details) } : {}) } : { code: "INTERNAL_ERROR", message: "Unexpected bridge failure; no diagnostics or credentials were returned." };
+          if (facts.code === "OUTPUT_LIMIT") facts.next_action = { message: "Keep the same profile and cursor. Narrow the cell range or request fewer records and columns per page." };
+          const composite = [facts.details?.reason, facts.details?.category].find(reason =>
+            ["aitable_composite_partial_success", "aitable_composite_unknown"].includes(reason));
+          if (composite || /OUTCOME_UNKNOWN|PARTIAL/.test(facts.code)) {
+            facts.next_action = {
+              outcome: composite === "aitable_composite_partial_success" ? "partial_success" : "unknown",
+              retry: false,
+              message: "Keep the original profile and receipt. Read the target or task, verify each item, and never replay the batch."
+            };
+          } else if (facts.code === "DWS_REQUEST_FAILED" && !readOnly) {
+            facts.next_action = { retry: false, message: "Check the platform reason and original target. Verify effects before retrying any write." };
+          }
           if (["CLI_MISSING", "CLI_VERSION_MISMATCH"].includes(facts.code)) facts.next_action = { tool: "connect_dingtalk", message: "Use guided setup in this chat; an explicit DWS_CLI_PATH override must point to the pinned official version." };
           return toolReply({ isError: true, content: [{ type: "text", text: JSON.stringify({ error: facts }) }] });
-        } finally { if (connecting.get(id) === controller) connecting.delete(id); active--; }
+        } finally { if (connecting.get(id) === controller) connecting.delete(id); gate.release(); }
       }
       default: return rpcError(id, -32601, "Method not found");
     }
@@ -57,7 +72,7 @@ export function startServer({ input = process.stdin, output = process.stdout, br
     try { request = JSON.parse(line); } catch { return rpcError(null, -32700, "Parse error"); }
     dispatch(request).catch(() => rpcError(request?.id ?? null, -32603, "Internal error"));
   });
-  lines.once("close", () => { for (const controller of connecting.values()) controller.abort(); bridge.close?.(); });
+  lines.once("close", () => { gate.close(); for (const controller of connecting.values()) controller.abort(); bridge.close?.(); });
   return lines;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

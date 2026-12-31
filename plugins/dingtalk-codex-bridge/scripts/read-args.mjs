@@ -4,7 +4,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export function route(message = "Use the plugin MCP for writes, files, privileged or unsupported operations.") {
+export function route(message = "Use the plugin MCP for writes, files, privileged or unsupported operations. Keep the same profile. Use describe_dingtalk_command to choose the supported route. Do not repeat this CLI request.") {
   throw Object.assign(new Error(message), { code: "MCP_REQUIRED" });
 }
 

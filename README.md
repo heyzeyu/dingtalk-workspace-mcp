@@ -2,7 +2,11 @@
 
 <img src="plugins/dingtalk-codex-bridge/assets/dingtalk.png" width="80" height="80" alt="DingTalk" />
 
-钉钉 Workspace，当前版本 **0.6.4**。
+钉钉 Workspace，当前版本 **0.6.5**。
+
+## 0.6.5 变更
+
+只读请求按顺序短时排队。结果超限时缩小范围，写入回执不明确时按原对象逐项复核。
 
 ## 0.6.4 变更
 
